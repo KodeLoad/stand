@@ -55,6 +55,26 @@ conversations come back in the same tabs and splits. Session ids are read from
 resumed, and the original arguments, such as an initial prompt, are not run
 again.
 
+### Pick your icon
+
+stand comes with twelve icons. Choose one in `kitty.conf`:
+
+```
+app_icon star
+```
+
+| Name | Name | Name |
+| --- | --- | --- |
+| `manifestation` | `manga` | `minimal` (default) |
+| `arrow` | `brush` | `retro` |
+| `time-stop` | `ability` | `world` |
+| `chain` | `mask` | `star` |
+
+You can also give a path to your own image, for example `app_icon
+~/Pictures/my-icon.png`. A `kitty.app.png` (or `kitty.app.icns` on macOS) in
+the settings folder still overrides it. On macOS the Dock shows the new icon
+after stand restarts. The icons live in [logo/stand-icons](logo/stand-icons).
+
 ### Kittens ported to Go
 
 The `resize_window`, `broadcast` and `remote_file` kittens are implemented in

@@ -222,6 +222,11 @@ class TestBuild(BaseTest):
         self.assertEqual(pl['CFBundleName'], 'stand')
         self.assertEqual(pl['CFBundleDisplayName'], 'stand')
         self.assertEqual(pl['CFBundleIdentifier'], 'net.kodeload.stand')
+        self.assertEqual(pl['CFBundleIconFile'], 'stand.icns')
+        self.assertNotIn('CFBundleIconName', pl)
+        resources = os.path.join(os.path.dirname(plist), 'Resources')
+        self.assertTrue(os.path.exists(os.path.join(resources, 'stand.icns')))
+        self.assertFalse(os.path.exists(os.path.join(resources, 'Assets.car')))
 
     def test_stand_command(self) -> None:
         from kitty.constants import kitty_exe, str_version
@@ -231,6 +236,54 @@ class TestBuild(BaseTest):
         self.assertTrue(os.path.samefile(stand, kitty_exe()))
         cp = subprocess.run([stand, '--version'], capture_output=True)
         self.assertTrue(cp.stdout.decode().startswith(f'stand {str_version}'), cp.stdout.decode())
+
+    def test_stand_icons_shipped(self) -> None:
+        import struct
+
+        from kitty.constants import stand_icon_names, stand_icons_dir
+
+        self.assertEqual(len(stand_icon_names), 12)
+        for name in stand_icon_names:
+            path = os.path.join(stand_icons_dir, f'{name}.png')
+            with open(path, 'rb') as f:
+                header = f.read(24)
+            self.assertEqual(header[:8], b'\x89PNG\r\n\x1a\n', path)
+            width, height = struct.unpack('>II', header[16:24])
+            self.assertEqual(width, height, path)
+            self.assertGreaterEqual(width, 100, path)
+
+    def test_resolve_app_icon(self) -> None:
+        import tempfile
+
+        from kitty.constants import config_dir, stand_icon_names, stand_icons_dir
+        from kitty.utils import resolve_app_icon
+
+        for name in stand_icon_names:
+            self.assertEqual(resolve_app_icon(name), os.path.join(stand_icons_dir, f'{name}.png'))
+        self.assertIsNone(resolve_app_icon('no-such-icon'))
+        self.assertIsNone(resolve_app_icon('/no/such/file.png'))
+        with tempfile.NamedTemporaryFile(suffix='.png') as f:
+            self.assertEqual(resolve_app_icon(f.name), f.name)
+        home = os.path.expanduser('~')
+        with tempfile.NamedTemporaryFile(suffix='.png', dir=home) as f:
+            self.assertEqual(resolve_app_icon('~/' + os.path.basename(f.name)), f.name)
+        os.makedirs(config_dir, exist_ok=True)
+        with tempfile.NamedTemporaryFile(suffix='.png', dir=config_dir) as f:
+            self.assertEqual(resolve_app_icon(os.path.basename(f.name)), f.name)
+
+    def test_app_icon_needs_update(self) -> None:
+        import tempfile
+
+        from kitty.utils import app_icon_needs_update, record_app_icon
+
+        with tempfile.TemporaryDirectory() as bundle:
+            self.assertTrue(app_icon_needs_update(bundle, '/icons/minimal.png', 100))
+            record_app_icon(bundle, '/icons/minimal.png', 100)
+            self.assertFalse(app_icon_needs_update(bundle, '/icons/minimal.png', 100))
+            # switching to an icon file older than the applied one still updates
+            self.assertTrue(app_icon_needs_update(bundle, '/icons/star.png', 50))
+            # editing the same icon file updates
+            self.assertTrue(app_icon_needs_update(bundle, '/icons/minimal.png', 200))
 
     def test_ca_certificates(self):
         import ssl

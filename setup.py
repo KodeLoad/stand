@@ -1828,10 +1828,10 @@ def create_linux_bundle_gunk(ddir: str, args: Options) -> None:
     if not skip_docs:
         copy_man_pages(ddir)
         copy_html_docs(ddir)
-    for icdir, ext in {'256x256': 'png', 'scalable': 'svg'}.items():
-        icdir = os.path.join(ddir, 'share', 'icons', 'hicolor', icdir, 'apps')
-        safe_makedirs(icdir)
-        shutil.copy2(f'logo/kitty.{ext}', os.path.join(icdir, f'{brand_name}.{ext}'))
+    # The stand icons are about 128px; the app_icon option picks the window icon at runtime
+    icdir = os.path.join(ddir, 'share', 'icons', 'hicolor', '128x128', 'apps')
+    safe_makedirs(icdir)
+    shutil.copy2(f'logo/{brand_name}.png', os.path.join(icdir, f'{brand_name}.png'))
     deskdir = os.path.join(ddir, 'share', 'applications')
     safe_makedirs(deskdir)
     with open(os.path.join(deskdir, f'{brand_name}.desktop'), 'w') as f:
@@ -2048,8 +2048,7 @@ def macos_info_plist(for_quake: str = '') -> bytes:
         CFBundleAllowMixedLocalizations=True,
         TICapsLockLanguageSwitchCapable=True,
         # User Interface and Graphics
-        CFBundleIconName=appname,
-        CFBundleIconFile=f'{appname}.icns',
+        CFBundleIconFile=f'{brand_name}.icns',
         NSHighResolutionCapable=True,
         NSSupportsAutomaticGraphicsSwitching=True,
         # Needed for dark mode in Mojave when linking against older SDKs
@@ -2095,8 +2094,8 @@ def macos_info_plist(for_quake: str = '') -> bytes:
 
 
 def create_macos_app_icon(where: str = 'Resources') -> None:
-    for x in (f'{appname}.icns', 'Assets.car'):
-        shutil.copy(os.path.join('logo', x), os.path.join(where, x))
+    # stand.icns only: kitty's Assets.car would make macOS show the kitty icon
+    shutil.copy(os.path.join('logo', f'{brand_name}.icns'), os.path.join(where, f'{brand_name}.icns'))
 
 
 quake_name = f'{appname}-quick-access'
@@ -2199,6 +2198,7 @@ def package(args: Options, bundle_type: str, do_build_all: bool = True) -> None:
     shutil.copy2('logo/kitty.png', os.path.join(libdir, 'logo'))
     shutil.copy2('logo/beam-cursor.png', os.path.join(libdir, 'logo'))
     shutil.copy2('logo/beam-cursor@2x.png', os.path.join(libdir, 'logo'))
+    shutil.copytree('logo/stand-icons', os.path.join(libdir, 'logo', 'stand-icons'), dirs_exist_ok=True)
     shutil.copytree('shell-integration', os.path.join(libdir, 'shell-integration'), dirs_exist_ok=True)
     shutil.copytree('fonts', os.path.join(libdir, 'fonts'), dirs_exist_ok=True)
     allowed_extensions = frozenset('py slang pipeline glsl so'.split())

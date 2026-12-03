@@ -3289,6 +3289,21 @@ arguments it was started with, such as a prompt, are not re-run.
 )
 
 opt(
+    'app_icon',
+    'minimal',
+    long_text="""
+The icon stand uses for its app, Dock icon and windows. Use the name of one of
+the built-in icons: :code:`manifestation`, :code:`manga`, :code:`minimal`,
+:code:`arrow`, :code:`brush`, :code:`retro`, :code:`time-stop`,
+:code:`ability`, :code:`world`, :code:`chain`, :code:`mask` or :code:`star`.
+Alternately, use the path to an image file. Relative paths are resolved
+relative to the kitty config directory. A :file:`kitty.app.png` or (on macOS)
+:file:`kitty.app.icns` file in the kitty config directory takes precedence over
+this option. On macOS, the Dock picks up a change after stand is restarted.
+""",
+)
+
+opt(
     'clipboard_control',
     'write-clipboard write-primary read-clipboard-ask read-primary-ask',
     option_type='clipboard_control',

@@ -56,6 +56,7 @@ option_names = (
     'allow_cloning',
     'allow_hyperlinks',
     'allow_remote_control',
+    'app_icon',
     'auto_reload_config',
     'background',
     'background_blur',
@@ -546,6 +547,7 @@ class Options:
     allow_cloning: choices_for_allow_cloning = 'ask'
     allow_hyperlinks: int = 1
     allow_remote_control: choices_for_allow_remote_control = 'no'
+    app_icon: str = 'minimal'
     auto_reload_config: float = 0.1
     background: Color = Color(0, 0, 0)
     background_blur: int = 0

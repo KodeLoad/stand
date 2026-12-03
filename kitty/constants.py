@@ -189,6 +189,8 @@ def wakeup_io_loop() -> None:
 
 terminfo_dir = os.path.join(kitty_base_dir, 'terminfo')
 logo_png_file = os.path.join(kitty_base_dir, 'logo', 'kitty.png')
+stand_icons_dir = os.path.join(kitty_base_dir, 'logo', 'stand-icons')
+stand_icon_names = ('manifestation', 'manga', 'minimal', 'arrow', 'brush', 'retro', 'time-stop', 'ability', 'world', 'chain', 'mask', 'star')
 beam_cursor_data_file = os.path.join(kitty_base_dir, 'logo', 'beam-cursor.png')
 shell_integration_dir = os.path.join(kitty_base_dir, 'shell-integration')
 fonts_dir = os.path.join(kitty_base_dir, 'fonts')

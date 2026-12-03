@@ -32,6 +32,8 @@ from .constants import (
     runtime_dir,
     shell_path,
     ssh_control_master_template,
+    stand_icon_names,
+    stand_icons_dir,
 )
 from .fast_data_types import (
     WINDOW_FULLSCREEN,
@@ -1224,7 +1226,46 @@ def get_custom_window_icon() -> tuple[float, str] | tuple[None, None]:
         custom_icon_mtime = safe_mtime(custom_icon_path)
         if custom_icon_mtime is not None:
             return custom_icon_mtime, custom_icon_path
+    try:
+        app_icon = get_options().app_icon
+    except RuntimeError:  # options not loaded yet
+        app_icon = 'minimal'
+    icon_path = resolve_app_icon(app_icon)
+    if icon_path is None:
+        log_error(f'stand: unknown app_icon {app_icon}, using default')
+        icon_path = resolve_app_icon('minimal')
+    if icon_path is not None and (icon_mtime := safe_mtime(icon_path)) is not None:
+        return icon_mtime, icon_path
     return None, None
+
+
+def _applied_app_icon_record(bundle_path: str) -> str:
+    return os.path.join(bundle_path, '.stand-app-icon')
+
+
+def app_icon_needs_update(bundle_path: str, icon_path: str, icon_mtime: float) -> bool:
+    # True unless this exact icon file, unchanged, was the last one applied to the bundle
+    try:
+        with open(_applied_app_icon_record(bundle_path)) as f:
+            applied_path, _, applied_mtime = f.read().rpartition('\n')
+    except OSError:
+        return True
+    return applied_path != icon_path or applied_mtime != repr(icon_mtime)
+
+
+def record_app_icon(bundle_path: str, icon_path: str, icon_mtime: float) -> None:
+    with open(_applied_app_icon_record(bundle_path), 'w') as f:
+        f.write(f'{icon_path}\n{icon_mtime!r}')
+
+
+def resolve_app_icon(value: str) -> str | None:
+    # The path to the image for the app_icon option: a built-in icon name, or a
+    # path to an image, relative paths being relative to the config dir.
+    if value in stand_icon_names:
+        path = os.path.join(stand_icons_dir, f'{value}.png')
+    else:
+        path = os.path.join(config_dir, os.path.expanduser(value))
+    return path if os.path.isfile(path) else None
 
 
 def key_val_matcher(items: Iterable[tuple[str, str]], key_pat: 're.Pattern[str]', val_pat: Optional['re.Pattern[str]']) -> bool:

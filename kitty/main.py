@@ -71,12 +71,14 @@ from .session import create_sessions, get_os_window_sizing_data
 from .shaders.slang import load_shader_programs
 from .types import LayerShellConfig
 from .utils import (
+    app_icon_needs_update,
     cleanup_ssh_control_masters,
     expandvars,
     get_custom_window_icon,
     log_error,
     parse_os_window_state,
     read_shell_environment,
+    record_app_icon,
     safe_mtime,
     startup_notification_handler,
 )
@@ -150,11 +152,10 @@ def set_macos_app_custom_icon() -> None:
 
         krd = getattr(sys, 'kitty_run_data')
         bundle_path = os.path.dirname(os.path.dirname(krd.get('bundle_exe_dir')))
-        icon_sentinel = os.path.join(bundle_path, 'Icon\r')
-        sentinel_mtime = safe_mtime(icon_sentinel)
-        if sentinel_mtime is None or sentinel_mtime < custom_icon_mtime:
+        if app_icon_needs_update(bundle_path, custom_icon_path, custom_icon_mtime):
             try:
                 cocoa_set_app_icon(custom_icon_path, bundle_path)
+                record_app_icon(bundle_path, custom_icon_path, custom_icon_mtime)
             except (FileNotFoundError, OSError) as e:
                 log_error(str(e))
                 log_error('Failed to set custom app icon, ignoring')

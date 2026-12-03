@@ -38,6 +38,12 @@ class TestConfParsing(BaseTest):
     def test_cli_parsing(self):
         cli_parsing(self)
 
+    def test_app_icon_option(self):
+        from kitty.config import load_config
+
+        self.ae(load_config(overrides=()).app_icon, 'minimal')
+        self.ae(load_config(overrides=('app_icon star',)).app_icon, 'star')
+
     def test_font_size_clamping(self):
         font_size_clamping(self)
 
