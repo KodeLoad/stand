@@ -21,6 +21,7 @@ class Version(NamedTuple):
 
 
 appname: str = 'kitty'
+brand_name: str = 'stand'
 kitty_face = '🐱'
 version: Version = Version(0, 51, 1)
 str_version: str = '.'.join(map(str, version))

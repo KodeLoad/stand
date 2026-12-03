@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <dirent.h>
 #include <limits.h>
 
 
@@ -188,34 +189,24 @@ makedirs(const char *path, int mode) {
 }
 
 static bool
-is_dir_ok_for_config(char *q) {
+is_dir_ok_for_config(char *q, size_t qsz, const char *name) {
     size_t len = strlen(q);
-    memcpy(q + len, "/kitty", sizeof("/kitty"));
-    len += sizeof("/kitty") - 1;
-    memcpy(q + len, "/kitty.conf", sizeof("/kitty.conf"));
+    int n = snprintf(q + len, qsz - len, "/%s/kitty.conf", name);
+    if (n < 0 || (size_t)n >= qsz - len) return false;
     if (access(q, F_OK) != 0) return false;
-    q[len] = 0;
+    q[len + 1 + strlen(name)] = 0;
     return access(q, W_OK) == 0;
 }
 
 static bool
-get_config_dir(char *output, size_t outputsz) {
+find_existing_config_dir(const char *name, char *output, size_t outputsz) {
     const char *q;
     char buf1[PATH_MAX], buf2[PATH_MAX];
-#define expand(x, dest, sz)                    \
-    {                                          \
-        expand_tilde(x, buf1, sizeof(buf1));   \
-        lexical_absolute_path(buf1, dest, sz); \
-    }
-    q = getenv("KITTY_CONFIG_DIRECTORY");
-    if (q && q[0]) {
-        expand(q, output, outputsz);
-        return true;
-    }
-#define check_and_ret(x)                               \
-    if (x && x[0]) {                                   \
-        expand(x, output, outputsz);                   \
-        if (is_dir_ok_for_config(output)) return true; \
+#define check_and_ret(x)                                          \
+    if (x && x[0]) {                                              \
+        expand_tilde(x, buf1, sizeof(buf1));                      \
+        lexical_absolute_path(buf1, output, outputsz);            \
+        if (is_dir_ok_for_config(output, outputsz, name)) return true; \
     }
     q = getenv("XDG_CONFIG_HOME");
     check_and_ret(q);
@@ -232,14 +223,103 @@ get_config_dir(char *output, size_t outputsz) {
             token = strtok_r(NULL, ":", &s);
         }
     }
+    return false;
+#undef check_and_ret
+}
+
+static bool copy_config_failed = false;
+
+static void
+report_copy_failure(const char *path) {
+    if (!copy_config_failed) fprintf(stderr, BRAND_NAME ": could not copy %s: %s\n", path, strerror(errno));
+    copy_config_failed = true;
+}
+
+static void
+copy_config_file(const char *src, const char *dest, mode_t mode) {
+    int in = open(src, O_RDONLY | O_CLOEXEC);
+    if (in < 0) { report_copy_failure(src); return; }
+    int out = open(dest, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode & 07777);
+    if (out < 0) { report_copy_failure(dest); close(in); return; }
+    char buf[16 * 1024];
+    ssize_t n;
+    while ((n = read(in, buf, sizeof(buf))) != 0) {
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            report_copy_failure(src);
+            break;
+        }
+        for (ssize_t written = 0; written < n;) {
+            ssize_t w = write(out, buf + written, n - written);
+            if (w < 0) {
+                if (errno == EINTR) continue;
+                report_copy_failure(dest);
+                close(in); close(out);
+                return;
+            }
+            written += w;
+        }
+    }
+    close(in); close(out);
+}
+
+static void
+copy_config_tree(const char *src, const char *dest) {
+    DIR *d = opendir(src);
+    if (!d) { report_copy_failure(src); return; }
+    struct dirent *e;
+    char s[PATH_MAX], t[PATH_MAX], link[PATH_MAX];
+    struct stat st;
+    while ((e = readdir(d))) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+        int n1 = snprintf(s, sizeof(s), "%s/%s", src, e->d_name), n2 = snprintf(t, sizeof(t), "%s/%s", dest, e->d_name);
+        if (n1 < 0 || (size_t)n1 >= sizeof(s) || n2 < 0 || (size_t)n2 >= sizeof(t)) { errno = ENAMETOOLONG; report_copy_failure(s); continue; }
+        if (lstat(s, &st) != 0) { report_copy_failure(s); continue; }
+        if (S_ISLNK(st.st_mode)) {
+            ssize_t len = readlink(s, link, sizeof(link) - 1);
+            if (len < 0) { report_copy_failure(s); continue; }
+            link[len] = 0;
+            if (symlink(link, t) != 0) report_copy_failure(t);
+        } else if (S_ISDIR(st.st_mode)) {
+            if (mkdir(t, st.st_mode & 07777) != 0) { report_copy_failure(t); continue; }
+            copy_config_tree(s, t);
+        } else if (S_ISREG(st.st_mode)) {
+            copy_config_file(s, t, st.st_mode);
+        }
+    }
+    closedir(d);
+}
+
+// Copies the kitty config dir into a newly created stand config dir, once.
+static void
+migrate_kitty_config(const char *dest) {
+    char kdir[PATH_MAX], real[PATH_MAX];
+    if (!find_existing_config_dir("kitty", kdir, sizeof(kdir))) return;
+    if (!realpath(kdir, real)) { report_copy_failure(kdir); return; }
+    if (!makedirs(dest, 0755)) { report_copy_failure(dest); return; }
+    copy_config_tree(real, dest);
+}
+
+static bool
+get_config_dir(char *output, size_t outputsz) {
+    const char *q;
+    char buf1[PATH_MAX], buf2[PATH_MAX];
+    q = getenv("KITTY_CONFIG_DIRECTORY");
+    if (q && q[0]) {
+        expand_tilde(q, buf1, sizeof(buf1));
+        lexical_absolute_path(buf1, output, outputsz);
+        return true;
+    }
+    if (find_existing_config_dir(BRAND_NAME, output, outputsz)) return true;
     q = getenv("XDG_CONFIG_HOME");
     if (!q || !q[0]) q = "~/.config";
-    expand(q, buf2, sizeof(buf2));
-    safe_snprintf(output, outputsz, "%s/kitty", buf2);
+    expand_tilde(q, buf1, sizeof(buf1));
+    lexical_absolute_path(buf1, buf2, sizeof(buf2));
+    safe_snprintf(output, outputsz, "%s/%s", buf2, BRAND_NAME);
+    struct stat st;
+    if (lstat(output, &st) != 0 && errno == ENOENT) migrate_kitty_config(output);
     if (makedirs(output, 0755)) return true;
     return false;
-#undef expand
-#undef check_and_ret
 }
 
 

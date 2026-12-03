@@ -52,6 +52,7 @@ constants = os.path.join('kitty', 'constants.py')
 with open(constants, 'rb') as f:
     constants = f.read().decode('utf-8')
 appname = re.search(r"^appname: str = '([^']+)'", constants, re.MULTILINE).group(1)  # type: ignore
+brand_name = re.search(r"^brand_name: str = '([^']+)'", constants, re.MULTILINE).group(1)  # type: ignore
 version = tuple(
     map(
         int,
@@ -940,7 +941,12 @@ def get_source_specific_defines(env: Env, src: str) -> Tuple[str, List[str], Opt
         return (
             src,
             [],
-            [f'KITTY_VCS_REV="{env.vcs_rev}"', f'KITTY_VERSION_SUFFIX="{env.version_suffix}"', f'WRAPPED_KITTENS="{wrapped_kittens()}"'],
+            [
+                f'KITTY_VCS_REV="{env.vcs_rev}"',
+                f'KITTY_VERSION_SUFFIX="{env.version_suffix}"',
+                f'WRAPPED_KITTENS="{wrapped_kittens()}"',
+                f'BRAND_NAME="{brand_name}"',
+            ],
         )
     if src.startswith('3rdparty/base64/'):
         return (
@@ -1706,6 +1712,7 @@ def build_launcher(args: Options, launcher_dir: str = '.', bundle_type: str = 's
     objects = []
     headers = glob.glob('kitty/launcher/*.h')
     cppflags.append('-DKITTY_VERSION="' + '.'.join(map(str, version)) + args.version_suffix + '"')
+    cppflags.append(f'-DBRAND_NAME="{brand_name}"')
     for src in ('kitty/launcher/main.c', 'kitty/launcher/single-instance.c', 'kitty/launcher/cmdline.c'):
         obj = os.path.join(build_dir, src.replace('/', '-').replace('.c', '.o'))
         objects.append(obj)
