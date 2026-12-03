@@ -30,8 +30,8 @@ Add this to `kitty.conf`:
 restore_last_session yes
 ```
 
-- Quitting kitty, or closing its last OS window, asks whether to save the
-  session. A plain `kitty` launch then restores it, including OS window
+- Quitting stand, or closing its last OS window, asks whether to save the
+  session. A plain `stand` launch then restores it, including OS window
   geometry.
 - The session is also saved in the background every
   `restore_last_session_interval` seconds when something has changed, so it
@@ -49,7 +49,7 @@ See [docs/sessions.rst](docs/sessions.rst) for the full details.
 ### Resume Claude Code conversations
 
 Windows running [Claude Code](https://claude.com/claude-code) are saved as
-`claude --resume <session id>`, so after kitty is closed or crashes the same
+`claude --resume <session id>`, so after stand is closed or crashes the same
 conversations come back in the same tabs and splits. Session ids are read from
 `~/.claude/sessions` (or `$CLAUDE_CONFIG_DIR`). Only interactive sessions are
 resumed, and the original arguments, such as an initial prompt, are not run
@@ -72,10 +72,22 @@ need the X11 and DBUS development libraries.
 curl -fsSL https://raw.githubusercontent.com/KodeLoad/stand/master/install.sh | sh
 ```
 
-This clones the source into `~/.local/share/stand`, builds it and links `kitty`
-and `kitten` into `~/.local/bin`. Run the same command again to update. On
-macOS, put `STAND_MACOS_APP=1` before `sh` to also add `kitty.app` to
-`~/Applications`. See the top of [install.sh](install.sh) for the other options.
+This clones the source into `~/.local/share/stand`, builds it and links `stand`
+into `~/.local/bin`. Run the same command again to update. On macOS, put
+`STAND_MACOS_APP=1` before `sh` to also add `stand.app` to `~/Applications`.
+See the top of [install.sh](install.sh) for the other options.
+
+### Already have kitty?
+
+stand installs next to it without replacing anything:
+
+- You run it as `stand`; `kitty` stays your existing kitty.
+- On macOS it is a separate app, `stand.app`, with its own bundle ID.
+- Its settings live in `~/.config/stand`. The first time stand starts, it
+  copies your kitty settings folder there, so it starts out looking like your
+  kitty. After that the two are independent.
+- The installer only adds `kitten` if you don't already have one, since stand's
+  `kitten` reads stand's settings.
 
 ### Manual install
 
@@ -84,12 +96,12 @@ git clone https://github.com/KodeLoad/stand.git && cd stand
 ./dev.sh build
 ```
 
-This downloads pre-built copies of kitty's main dependencies and builds kitty
-against them. Run it with `kitty/launcher/kitty`, and link it into your `PATH`
-so `kitty` and `kitten` launch from anywhere:
+This downloads pre-built copies of kitty's main dependencies and builds stand
+against them. Run it with `kitty/launcher/stand`, and link it into your `PATH`
+so `stand` launches from anywhere:
 
 ```sh
-ln -s "$PWD/kitty/launcher/kitty" "$PWD/kitty/launcher/kitten" ~/.local/bin/
+ln -s "$PWD/kitty/launcher/stand" ~/.local/bin/
 ```
 
 The build expects the source to stay where it was built. If you move the
@@ -102,9 +114,10 @@ then to pick up updated dependencies.
 make app
 ```
 
-This creates `kitty.app` in the repository root, which you can move to
-`/Applications`. It is unsigned, so features such as notifications will not
-work unless you sign it yourself.
+This creates `kitty.app` in the repository root. It shows up as stand in the
+Dock and menus; rename it to `stand.app` and move it to `/Applications`. It is
+unsigned, so features such as notifications will not work unless you sign it
+yourself.
 
 ### Linux package
 
@@ -112,8 +125,9 @@ work unless you sign it yourself.
 make linux-package
 ```
 
-This stages kitty in `linux-package/`. Copy its contents into `/usr` (or
-another prefix) to install it system-wide.
+This stages stand in `linux-package/`, including `bin/stand` and a
+`stand.desktop` entry. Copy its contents into `/usr` (or another prefix) to
+install it system-wide.
 
 ### Updating
 
@@ -126,7 +140,7 @@ See [docs/build.rst](docs/build.rst) for more build options.
 ## Development
 
 ```sh
-make debug
+./dev.sh build --debug
 ./test.py
 ```
 

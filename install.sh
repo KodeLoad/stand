@@ -8,10 +8,10 @@
 #
 # Re-running it updates an existing install. Environment variables:
 #   STAND_DIR     where the source is cloned (default: ~/.local/share/stand)
-#   STAND_BIN     where kitty and kitten are linked (default: ~/.local/bin)
+#   STAND_BIN     where stand (and kitten) are linked (default: ~/.local/bin)
 #   STAND_REPO    git URL to clone (default: https://github.com/KodeLoad/stand.git)
 #   STAND_BRANCH  branch to build (default: master)
-#   STAND_MACOS_APP=1  on macOS, also link kitty.app into ~/Applications
+#   STAND_MACOS_APP=1  on macOS, also link stand.app into ~/Applications
 
 set -eu
 
@@ -47,22 +47,29 @@ cd "$STAND_DIR"
 info "Building (the first build downloads dependencies and takes a few minutes)"
 ./dev.sh build
 
-info "Linking kitty and kitten into $STAND_BIN"
+# stand is installed as "stand" so it never replaces an existing kitty.
+info "Linking stand into $STAND_BIN"
 mkdir -p "$STAND_BIN"
-ln -sf "$STAND_DIR/kitty/launcher/kitty" "$STAND_BIN/kitty"
-ln -sf "$STAND_DIR/kitty/launcher/kitten" "$STAND_BIN/kitten"
+ln -sf "$STAND_DIR/kitty/launcher/stand" "$STAND_BIN/stand"
+# stand's kitten uses stand's settings folder, so only add it when it would not
+# take the place of another kitten (such as one from an installed kitty).
+existing_kitten="$(command -v kitten 2>/dev/null || true)"
+case "$existing_kitten" in
+    ""|"$STAND_BIN/kitten") ln -sf "$STAND_DIR/kitty/launcher/kitten" "$STAND_BIN/kitten" ;;
+    *) info "Keeping the existing kitten at $existing_kitten" ;;
+esac
 
 if [ "$(uname)" = "Darwin" ] && [ "${STAND_MACOS_APP:-0}" = "1" ]; then
     mkdir -p "$HOME/Applications"
-    if [ -e "$HOME/Applications/kitty.app" ] && [ ! -L "$HOME/Applications/kitty.app" ]; then
-        die "$HOME/Applications/kitty.app already exists and is not a link to stand. Remove it and re-run."
+    if [ -e "$HOME/Applications/stand.app" ] && [ ! -L "$HOME/Applications/stand.app" ]; then
+        die "$HOME/Applications/stand.app already exists and is not a link to stand. Remove it and re-run."
     fi
-    ln -sfn "$STAND_DIR/kitty/launcher/kitty.app" "$HOME/Applications/kitty.app"
-    info "Linked $HOME/Applications/kitty.app"
+    ln -sfn "$STAND_DIR/kitty/launcher/kitty.app" "$HOME/Applications/stand.app"
+    info "Linked $HOME/Applications/stand.app"
 fi
 
-info "Installed stand: $("$STAND_BIN/kitty" --version)"
+info "Installed $("$STAND_BIN/stand" --version)"
 case ":$PATH:" in
     *":$STAND_BIN:"*) ;;
-    *) info "Add $STAND_BIN to your PATH to run kitty from anywhere." ;;
+    *) info "Add $STAND_BIN to your PATH to run stand from anywhere." ;;
 esac

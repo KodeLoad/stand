@@ -1731,7 +1731,17 @@ def build_launcher(args: Options, launcher_dir: str = '.', bundle_type: str = 's
         dsym = f'{dest}.dSYM/Contents/Resources/DWARF/{os.path.basename(dest)}'
         args.compilation_database.add_command(desc, ['dsymutil', dest], partial(newer, dsym, dest), key=LinkKey(dsym), is_post_link=True)
     args.compilation_database.build_all()
+    create_brand_link(launcher_dir)
     return kitty_exe
+
+
+def create_brand_link(launcher_dir: str) -> None:
+    # stand is the command users run; the binary stays named kitty because
+    # kitty's components locate each other by that name.
+    link = os.path.join(launcher_dir, brand_name)
+    with suppress(FileNotFoundError):
+        os.remove(link)
+    os.symlink(appname, link)
 
 
 # Packaging {{{

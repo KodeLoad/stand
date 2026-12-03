@@ -223,6 +223,15 @@ class TestBuild(BaseTest):
         self.assertEqual(pl['CFBundleDisplayName'], 'stand')
         self.assertEqual(pl['CFBundleIdentifier'], 'net.kodeload.stand')
 
+    def test_stand_command(self) -> None:
+        from kitty.constants import kitty_exe, str_version
+
+        stand = os.path.join(os.path.dirname(kitty_exe()), 'stand')
+        self.assertTrue(os.path.islink(stand), f'{stand} is not a symlink')
+        self.assertTrue(os.path.samefile(stand, kitty_exe()))
+        cp = subprocess.run([stand, '--version'], capture_output=True)
+        self.assertTrue(cp.stdout.decode().startswith(f'stand {str_version}'), cp.stdout.decode())
+
     def test_ca_certificates(self):
         import ssl
 

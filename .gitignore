@@ -18,6 +18,7 @@
 /kitty.app/
 /glad/out/
 /kitty/launcher/kitt*
+/kitty/launcher/stand
 /*.dSYM/
 __pycache__/
 /glfw/wayland-*-client-protocol.[ch]
