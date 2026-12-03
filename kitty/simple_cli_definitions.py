@@ -18,7 +18,7 @@ if getattr(sys, 'running_from_setup', False):
     def shlex_split(text: str) -> Iterator[str]:
         yield from psplit(text)
 else:
-    from kitty.constants import appname, is_macos
+    from kitty.constants import appname, brand_name, is_macos
     from kitty.utils import shlex_split as ksplit
 
     def shlex_split(text: str) -> Iterator[str]:
@@ -392,7 +392,7 @@ def kitty_options_spec() -> str:
         OPTIONS = """
 --class --app-id
 dest=cls
-default={appname}
+default={brand_name}
 condition=not is_macos
 On Wayland set the :italic:`application id`. On X11 set the class part of the :italic:`WM_CLASS` window property.
 
@@ -565,11 +565,12 @@ type=bool-set
             'ans',
             OPTIONS.format(
                 appname=appname,
+                brand_name=brand_name,
                 conf_name=appname,
                 listen_on_defn=listen_on_defn,
                 grab_keyboard_docs=grab_keyboard_docs,
                 wait_for_single_instance_defn=wait_for_single_instance_defn,
-                config_help=CONFIG_HELP.format(appname=appname, conf_name=appname) + KITTY_CONFIG_NONE_HELP,
+                config_help=CONFIG_HELP.format(appname=brand_name, conf_name=appname) + KITTY_CONFIG_NONE_HELP,
             ),
         )
     ans: str = getattr(kitty_options_spec, 'ans')

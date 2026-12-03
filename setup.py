@@ -1419,7 +1419,7 @@ def build_ref_map(skip_generation: bool = False) -> str:
 def build_cli_parser_specs(skip_generation: bool = False) -> str:
     dest = 'kitty/launcher/cli-parser-data_generated.h'
     if not skip_generation:
-        m = runpy.run_path('kitty/simple_cli_definitions.py', {'appname': appname})
+        m = runpy.run_path('kitty/simple_cli_definitions.py', {'appname': appname, 'brand_name': brand_name})
         h = '\n'.join(m['generate_c_parsers']())
         update_if_changed(dest, h)
     return dest
@@ -1821,22 +1821,23 @@ def create_linux_bundle_gunk(ddir: str, args: Options) -> None:
     for icdir, ext in {'256x256': 'png', 'scalable': 'svg'}.items():
         icdir = os.path.join(ddir, 'share', 'icons', 'hicolor', icdir, 'apps')
         safe_makedirs(icdir)
-        shutil.copy2(f'logo/kitty.{ext}', icdir)
+        shutil.copy2(f'logo/kitty.{ext}', os.path.join(icdir, f'{brand_name}.{ext}'))
     deskdir = os.path.join(ddir, 'share', 'applications')
     safe_makedirs(deskdir)
-    with open(os.path.join(deskdir, 'kitty.desktop'), 'w') as f:
+    with open(os.path.join(deskdir, f'{brand_name}.desktop'), 'w') as f:
         f.write(
             """\
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=kitty
+Name=stand
 GenericName=Terminal emulator
-Comment=Fast, feature-rich, GPU based terminal
-TryExec=kitty
+Comment=Summon Terminal Agents, Never Disconnect
+TryExec=stand
 StartupNotify=true
-Exec=kitty
-Icon=kitty
+StartupWMClass=stand
+Exec=stand
+Icon=stand
 Categories=System;TerminalEmulator;
 X-TerminalArgExec=--
 X-TerminalArgTitle=--title
@@ -1845,19 +1846,19 @@ X-TerminalArgDir=--working-directory
 X-TerminalArgHold=--hold
 """
         )
-    with open(os.path.join(deskdir, 'kitty-open.desktop'), 'w') as f:
+    with open(os.path.join(deskdir, f'{brand_name}-open.desktop'), 'w') as f:
         f.write(
             """\
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=kitty URL Launcher
+Name=stand URL Launcher
 GenericName=Terminal emulator
-Comment=Open URLs with kitty
+Comment=Open URLs with stand
 StartupNotify=true
-TryExec=kitty
-Exec=kitty +open %U
-Icon=kitty
+TryExec=stand
+Exec=stand +open %U
+Icon=stand
 Categories=System;TerminalEmulator;
 NoDisplay=true
 MimeType=image/*;application/x-sh;application/x-shellscript;inode/directory;text/*;x-scheme-handler/kitty;x-scheme-handler/ssh;
@@ -1988,19 +1989,19 @@ def macos_info_plist(for_quake: str = '') -> bytes:
         if for_quake
         else [
             {
-                'NSMenuItem': {'default': f'New {appname} Tab Here'},
+                'NSMenuItem': {'default': f'New {brand_name} Tab Here'},
                 'NSMessage': 'openTab',
                 'NSRequiredContext': {'NSTextContent': 'FilePath'},
                 'NSSendTypes': ['NSFilenamesPboardType', 'public.plain-text'],
             },
             {
-                'NSMenuItem': {'default': f'New {appname} Window Here'},
+                'NSMenuItem': {'default': f'New {brand_name} Window Here'},
                 'NSMessage': 'openOSWindow',
                 'NSRequiredContext': {'NSTextContent': 'FilePath'},
                 'NSSendTypes': ['NSFilenamesPboardType', 'public.plain-text'],
             },
             {
-                'NSMenuItem': {'default': f'Open with {appname}'},
+                'NSMenuItem': {'default': f'Open with {brand_name}'},
                 'NSMessage': 'openFileURLs',
                 'NSRequiredContext': {'NSTextContent': 'FilePath'},
                 'NSSendTypes': ['NSFilenamesPboardType', 'public.plain-text'],
@@ -2010,16 +2011,16 @@ def macos_info_plist(for_quake: str = '') -> bytes:
 
     pl = dict(
         # Naming
-        CFBundleName=f'{appname}-quick-access' if for_quake else appname,
-        CFBundleDisplayName=f'{appname}-quick-access' if for_quake else appname,
+        CFBundleName=f'{brand_name}-quick-access' if for_quake else brand_name,
+        CFBundleDisplayName=f'{brand_name}-quick-access' if for_quake else brand_name,
         # Identification
-        CFBundleIdentifier=f'net.kovidgoyal.{appname}' + ('-quick-access' if for_quake else ''),
+        CFBundleIdentifier=f'net.kodeload.{brand_name}' + ('-quick-access' if for_quake else ''),
         # Bundle Version Info
         CFBundleVersion=VERSION,
         CFBundleShortVersionString=VERSION,
         CFBundleInfoDictionaryVersion='6.0',
         NSHumanReadableCopyright=time.strftime('Copyright %Y, Kovid Goyal'),
-        CFBundleGetInfoString='kitty - The fast, feature-rich, GPU based terminal emulator. https://sw.kovidgoyal.net/kitty/',
+        CFBundleGetInfoString='stand - Summon Terminal Agents, Never Disconnect. Based on kitty. https://github.com/KodeLoad/stand',
         # Operating System Version
         LSMinimumSystemVersion='12.0.0',
         # Categorization

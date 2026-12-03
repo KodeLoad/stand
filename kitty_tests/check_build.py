@@ -185,6 +185,44 @@ class TestBuild(BaseTest):
         if 'KITTY_CACHE_DIRECTORY' not in os.environ:
             self.assertEqual(os.path.basename(cache_dir()), 'stand')
 
+    def test_version_brand(self) -> None:
+        import re
+
+        from kitty.cli import version
+        from kitty.constants import kitty_exe, str_version
+        from kitty.fast_data_types import KITTY_VERSION_SUFFIX
+
+        cp = subprocess.run([kitty_exe(), '--version'], capture_output=True)
+        self.assertEqual(cp.stdout.decode(), f'stand {str_version}{KITTY_VERSION_SUFFIX} (based on kitty)\n')
+        plain = re.sub(r'\x1b\[[0-9;]*m', '', version())
+        self.assertTrue(plain.startswith(f'stand {str_version}'), plain)
+        self.assertTrue(plain.endswith('(based on kitty)'), plain)
+
+    def test_default_wm_class(self) -> None:
+        from kitty.simple_cli_definitions import kitty_options_spec
+
+        spec = kitty_options_spec()
+        cls_spec = spec[spec.index('dest=cls') :].split('\n', 2)[1]
+        self.assertEqual(cls_spec, 'default=stand')
+
+    def test_macos_plist_identity(self) -> None:
+        import plistlib
+
+        from kitty.constants import is_macos, kitty_exe
+
+        if not is_macos:
+            self.skipTest('macOS only')
+        exe_dir = os.path.dirname(os.path.realpath(kitty_exe()))
+        if exe_dir.endswith('/Contents/MacOS'):
+            plist = os.path.join(exe_dir, '..', 'Info.plist')
+        else:
+            plist = os.path.join(exe_dir, 'kitty.app', 'Contents', 'Info.plist')
+        with open(plist, 'rb') as f:
+            pl = plistlib.load(f)
+        self.assertEqual(pl['CFBundleName'], 'stand')
+        self.assertEqual(pl['CFBundleDisplayName'], 'stand')
+        self.assertEqual(pl['CFBundleIdentifier'], 'net.kodeload.stand')
+
     def test_ca_certificates(self):
         import ssl
 
