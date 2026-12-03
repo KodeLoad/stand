@@ -179,6 +179,12 @@ class TestBuild(BaseTest):
         if getattr(sys, 'frozen', False):
             self.assertTrue(os.path.isdir(local_docs()), f'Local docs: {local_docs()}')
 
+    def test_cache_dir_brand(self) -> None:
+        from kitty.constants import cache_dir
+
+        if 'KITTY_CACHE_DIRECTORY' not in os.environ:
+            self.assertEqual(os.path.basename(cache_dir()), 'stand')
+
     def test_ca_certificates(self):
         import ssl
 

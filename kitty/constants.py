@@ -149,10 +149,10 @@ def cache_dir() -> str:
     if 'KITTY_CACHE_DIRECTORY' in os.environ:
         candidate = os.path.abspath(os.environ['KITTY_CACHE_DIRECTORY'])
     elif is_macos:
-        candidate = os.path.join(os.path.expanduser('~/Library/Caches'), appname)
+        candidate = os.path.join(os.path.expanduser('~/Library/Caches'), brand_name)
     else:
         candidate = os.environ.get('XDG_CACHE_HOME', '~/.cache')
-        candidate = os.path.join(os.path.expanduser(candidate), appname)
+        candidate = os.path.join(os.path.expanduser(candidate), brand_name)
     os.makedirs(candidate, exist_ok=True)
     return candidate
 

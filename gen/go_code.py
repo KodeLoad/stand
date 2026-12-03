@@ -706,6 +706,7 @@ type VersionType struct {{
 }}
 const VersionString string = "{kc.str_version}"
 const WebsiteBaseURL string = "{kc.website_base_url}"
+const BrandName string = "{kc.brand_name}"
 const FileTransferCode int = {FILE_TRANSFER_CODE}
 const DndCode int = {DND_CODE}
 const ImagePlaceholderChar rune = {placeholder_char}

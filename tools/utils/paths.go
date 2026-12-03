@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"unicode/utf8"
 
+	"github.com/kovidgoyal/kitty"
 	"github.com/shirou/gopsutil/v4/process"
 	"golang.org/x/sys/unix"
 )
@@ -113,7 +114,7 @@ func ConfigDirForName(name string) (config_dir string) {
 	}
 	for _, loc := range locations {
 		if loc != "" {
-			q := filepath.Join(loc, "kitty")
+			q := filepath.Join(loc, kitty.BrandName)
 			if _, err := os.Stat(filepath.Join(q, name)); err == nil {
 				if unix.Access(q, unix.W_OK) == nil {
 					config_dir = q
@@ -126,7 +127,7 @@ func ConfigDirForName(name string) (config_dir string) {
 	if config_dir == "" {
 		config_dir = "~/.config"
 	}
-	config_dir = filepath.Join(Expanduser(config_dir), "kitty")
+	config_dir = filepath.Join(Expanduser(config_dir), kitty.BrandName)
 	return
 }
 
@@ -134,19 +135,21 @@ var ConfigDir = sync.OnceValue(func() (config_dir string) {
 	return ConfigDirForName("kitty.conf")
 })
 
-var CacheDir = sync.OnceValue(func() (cache_dir string) {
-	candidate := ""
+func cache_dir_path() string {
 	if edir := os.Getenv("KITTY_CACHE_DIRECTORY"); edir != "" {
-		candidate = Abspath(Expanduser(edir))
+		return Abspath(Expanduser(edir))
 	} else if runtime.GOOS == "darwin" {
-		candidate = Expanduser("~/Library/Caches/kitty")
-	} else {
-		candidate = os.Getenv("XDG_CACHE_HOME")
-		if candidate == "" {
-			candidate = "~/.cache"
-		}
-		candidate = filepath.Join(Expanduser(candidate), "kitty")
+		return filepath.Join(Expanduser("~/Library/Caches"), kitty.BrandName)
 	}
+	candidate := os.Getenv("XDG_CACHE_HOME")
+	if candidate == "" {
+		candidate = "~/.cache"
+	}
+	return filepath.Join(Expanduser(candidate), kitty.BrandName)
+}
+
+var CacheDir = sync.OnceValue(func() (cache_dir string) {
+	candidate := cache_dir_path()
 	_ = os.MkdirAll(candidate, 0o755)
 	return candidate
 })
