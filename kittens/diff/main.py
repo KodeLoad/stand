@@ -5,7 +5,7 @@ import sys
 from functools import partial
 
 from kitty.conf.types import Definition
-from kitty.constants import appname
+from kitty.constants import brand_name
 from kitty.simple_cli_definitions import CONFIG_HELP, CompletionSpec
 
 
@@ -420,7 +420,7 @@ Override individual configuration options, can be specified multiple times.
 Syntax: :italic:`name=value`. For example: :italic:`-o background=gray`
 
 """.format,
-    config_help=CONFIG_HELP.format(conf_name='diff', appname=appname),
+    config_help=CONFIG_HELP.format(conf_name='diff', appname=brand_name),
 )
 help_text = 'Show a side-by-side diff of the specified files/directories. You can also use :italic:`ssh:hostname:remote-file-path` to diff remote files.'
 usage = 'file_or_directory_left file_or_directory_right'

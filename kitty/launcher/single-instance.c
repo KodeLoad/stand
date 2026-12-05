@@ -420,8 +420,8 @@ single_instance_main(int argc, char *argv[], const CLIOptions *opts) {
     }
     struct sockaddr_un server_addr;
     char addr_buf[sizeof(server_addr.sun_path) - 1];
-    if (opts->instance_group) snprintf(addr_buf, sizeof(addr_buf), "kitty-ipc-%d-%s", geteuid(), opts->instance_group);
-    else snprintf(addr_buf, sizeof(addr_buf), "kitty-ipc-%d", geteuid());
+    if (opts->instance_group) snprintf(addr_buf, sizeof(addr_buf), BRAND_NAME "-ipc-%d-%s", geteuid(), opts->instance_group);
+    else snprintf(addr_buf, sizeof(addr_buf), BRAND_NAME "-ipc-%d", geteuid());
 
     int s = create_unix_socket();
     cleanup_entries.si.fd1 = s;

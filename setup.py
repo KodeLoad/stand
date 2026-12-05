@@ -52,6 +52,7 @@ constants = os.path.join('kitty', 'constants.py')
 with open(constants, 'rb') as f:
     constants = f.read().decode('utf-8')
 appname = re.search(r"^appname: str = '([^']+)'", constants, re.MULTILINE).group(1)  # type: ignore
+brand_name = re.search(r"^brand_name: str = '([^']+)'", constants, re.MULTILINE).group(1)  # type: ignore
 version = tuple(
     map(
         int,
@@ -940,7 +941,12 @@ def get_source_specific_defines(env: Env, src: str) -> Tuple[str, List[str], Opt
         return (
             src,
             [],
-            [f'KITTY_VCS_REV="{env.vcs_rev}"', f'KITTY_VERSION_SUFFIX="{env.version_suffix}"', f'WRAPPED_KITTENS="{wrapped_kittens()}"'],
+            [
+                f'KITTY_VCS_REV="{env.vcs_rev}"',
+                f'KITTY_VERSION_SUFFIX="{env.version_suffix}"',
+                f'WRAPPED_KITTENS="{wrapped_kittens()}"',
+                f'BRAND_NAME="{brand_name}"',
+            ],
         )
     if src.startswith('3rdparty/base64/'):
         return (
@@ -1413,7 +1419,7 @@ def build_ref_map(skip_generation: bool = False) -> str:
 def build_cli_parser_specs(skip_generation: bool = False) -> str:
     dest = 'kitty/launcher/cli-parser-data_generated.h'
     if not skip_generation:
-        m = runpy.run_path('kitty/simple_cli_definitions.py', {'appname': appname})
+        m = runpy.run_path('kitty/simple_cli_definitions.py', {'appname': appname, 'brand_name': brand_name})
         h = '\n'.join(m['generate_c_parsers']())
         update_if_changed(dest, h)
     return dest
@@ -1706,6 +1712,7 @@ def build_launcher(args: Options, launcher_dir: str = '.', bundle_type: str = 's
     objects = []
     headers = glob.glob('kitty/launcher/*.h')
     cppflags.append('-DKITTY_VERSION="' + '.'.join(map(str, version)) + args.version_suffix + '"')
+    cppflags.append(f'-DBRAND_NAME="{brand_name}"')
     for src in ('kitty/launcher/main.c', 'kitty/launcher/single-instance.c', 'kitty/launcher/cmdline.c'):
         obj = os.path.join(build_dir, src.replace('/', '-').replace('.c', '.o'))
         objects.append(obj)
@@ -1724,7 +1731,17 @@ def build_launcher(args: Options, launcher_dir: str = '.', bundle_type: str = 's
         dsym = f'{dest}.dSYM/Contents/Resources/DWARF/{os.path.basename(dest)}'
         args.compilation_database.add_command(desc, ['dsymutil', dest], partial(newer, dsym, dest), key=LinkKey(dsym), is_post_link=True)
     args.compilation_database.build_all()
+    create_brand_link(launcher_dir)
     return kitty_exe
+
+
+def create_brand_link(launcher_dir: str) -> None:
+    # stand is the command users run; the binary stays named kitty because
+    # kitty's components locate each other by that name.
+    link = os.path.join(launcher_dir, brand_name)
+    with suppress(FileNotFoundError):
+        os.remove(link)
+    os.symlink(appname, link)
 
 
 # Packaging {{{
@@ -1811,25 +1828,26 @@ def create_linux_bundle_gunk(ddir: str, args: Options) -> None:
     if not skip_docs:
         copy_man_pages(ddir)
         copy_html_docs(ddir)
-    for icdir, ext in {'256x256': 'png', 'scalable': 'svg'}.items():
-        icdir = os.path.join(ddir, 'share', 'icons', 'hicolor', icdir, 'apps')
-        safe_makedirs(icdir)
-        shutil.copy2(f'logo/kitty.{ext}', icdir)
+    # The stand icons are about 128px; the app_icon option picks the window icon at runtime
+    icdir = os.path.join(ddir, 'share', 'icons', 'hicolor', '128x128', 'apps')
+    safe_makedirs(icdir)
+    shutil.copy2(f'logo/{brand_name}.png', os.path.join(icdir, f'{brand_name}.png'))
     deskdir = os.path.join(ddir, 'share', 'applications')
     safe_makedirs(deskdir)
-    with open(os.path.join(deskdir, 'kitty.desktop'), 'w') as f:
+    with open(os.path.join(deskdir, f'{brand_name}.desktop'), 'w') as f:
         f.write(
             """\
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=kitty
+Name=stand
 GenericName=Terminal emulator
-Comment=Fast, feature-rich, GPU based terminal
-TryExec=kitty
+Comment=Summon Terminal Agents, Never Disconnect
+TryExec=stand
 StartupNotify=true
-Exec=kitty
-Icon=kitty
+StartupWMClass=stand
+Exec=stand
+Icon=stand
 Categories=System;TerminalEmulator;
 X-TerminalArgExec=--
 X-TerminalArgTitle=--title
@@ -1838,19 +1856,19 @@ X-TerminalArgDir=--working-directory
 X-TerminalArgHold=--hold
 """
         )
-    with open(os.path.join(deskdir, 'kitty-open.desktop'), 'w') as f:
+    with open(os.path.join(deskdir, f'{brand_name}-open.desktop'), 'w') as f:
         f.write(
             """\
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=kitty URL Launcher
+Name=stand URL Launcher
 GenericName=Terminal emulator
-Comment=Open URLs with kitty
+Comment=Open URLs with stand
 StartupNotify=true
-TryExec=kitty
-Exec=kitty +open %U
-Icon=kitty
+TryExec=stand
+Exec=stand +open %U
+Icon=stand
 Categories=System;TerminalEmulator;
 NoDisplay=true
 MimeType=image/*;application/x-sh;application/x-shellscript;inode/directory;text/*;x-scheme-handler/kitty;x-scheme-handler/ssh;
@@ -1981,19 +1999,19 @@ def macos_info_plist(for_quake: str = '') -> bytes:
         if for_quake
         else [
             {
-                'NSMenuItem': {'default': f'New {appname} Tab Here'},
+                'NSMenuItem': {'default': f'New {brand_name} Tab Here'},
                 'NSMessage': 'openTab',
                 'NSRequiredContext': {'NSTextContent': 'FilePath'},
                 'NSSendTypes': ['NSFilenamesPboardType', 'public.plain-text'],
             },
             {
-                'NSMenuItem': {'default': f'New {appname} Window Here'},
+                'NSMenuItem': {'default': f'New {brand_name} Window Here'},
                 'NSMessage': 'openOSWindow',
                 'NSRequiredContext': {'NSTextContent': 'FilePath'},
                 'NSSendTypes': ['NSFilenamesPboardType', 'public.plain-text'],
             },
             {
-                'NSMenuItem': {'default': f'Open with {appname}'},
+                'NSMenuItem': {'default': f'Open with {brand_name}'},
                 'NSMessage': 'openFileURLs',
                 'NSRequiredContext': {'NSTextContent': 'FilePath'},
                 'NSSendTypes': ['NSFilenamesPboardType', 'public.plain-text'],
@@ -2003,16 +2021,16 @@ def macos_info_plist(for_quake: str = '') -> bytes:
 
     pl = dict(
         # Naming
-        CFBundleName=f'{appname}-quick-access' if for_quake else appname,
-        CFBundleDisplayName=f'{appname}-quick-access' if for_quake else appname,
+        CFBundleName=f'{brand_name}-quick-access' if for_quake else brand_name,
+        CFBundleDisplayName=f'{brand_name}-quick-access' if for_quake else brand_name,
         # Identification
-        CFBundleIdentifier=f'net.kovidgoyal.{appname}' + ('-quick-access' if for_quake else ''),
+        CFBundleIdentifier=f'net.kodeload.{brand_name}' + ('-quick-access' if for_quake else ''),
         # Bundle Version Info
         CFBundleVersion=VERSION,
         CFBundleShortVersionString=VERSION,
         CFBundleInfoDictionaryVersion='6.0',
         NSHumanReadableCopyright=time.strftime('Copyright %Y, Kovid Goyal'),
-        CFBundleGetInfoString='kitty - The fast, feature-rich, GPU based terminal emulator. https://sw.kovidgoyal.net/kitty/',
+        CFBundleGetInfoString='stand - Summon Terminal Agents, Never Disconnect. Based on kitty. https://github.com/KodeLoad/stand',
         # Operating System Version
         LSMinimumSystemVersion='12.0.0',
         # Categorization
@@ -2030,8 +2048,7 @@ def macos_info_plist(for_quake: str = '') -> bytes:
         CFBundleAllowMixedLocalizations=True,
         TICapsLockLanguageSwitchCapable=True,
         # User Interface and Graphics
-        CFBundleIconName=appname,
-        CFBundleIconFile=f'{appname}.icns',
+        CFBundleIconFile=f'{brand_name}.icns',
         NSHighResolutionCapable=True,
         NSSupportsAutomaticGraphicsSwitching=True,
         # Needed for dark mode in Mojave when linking against older SDKs
@@ -2077,8 +2094,8 @@ def macos_info_plist(for_quake: str = '') -> bytes:
 
 
 def create_macos_app_icon(where: str = 'Resources') -> None:
-    for x in (f'{appname}.icns', 'Assets.car'):
-        shutil.copy(os.path.join('logo', x), os.path.join(where, x))
+    # stand.icns only: kitty's Assets.car would make macOS show the kitty icon
+    shutil.copy(os.path.join('logo', f'{brand_name}.icns'), os.path.join(where, f'{brand_name}.icns'))
 
 
 quake_name = f'{appname}-quick-access'
@@ -2181,6 +2198,7 @@ def package(args: Options, bundle_type: str, do_build_all: bool = True) -> None:
     shutil.copy2('logo/kitty.png', os.path.join(libdir, 'logo'))
     shutil.copy2('logo/beam-cursor.png', os.path.join(libdir, 'logo'))
     shutil.copy2('logo/beam-cursor@2x.png', os.path.join(libdir, 'logo'))
+    shutil.copytree('logo/stand-icons', os.path.join(libdir, 'logo', 'stand-icons'), dirs_exist_ok=True)
     shutil.copytree('shell-integration', os.path.join(libdir, 'shell-integration'), dirs_exist_ok=True)
     shutil.copytree('fonts', os.path.join(libdir, 'fonts'), dirs_exist_ok=True)
     allowed_extensions = frozenset('py slang pipeline glsl so'.split())

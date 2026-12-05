@@ -5,7 +5,7 @@ import re
 import sys
 
 from kitty.conf.types import Definition
-from kitty.constants import appname
+from kitty.constants import brand_name
 from kitty.simple_cli_definitions import CONFIG_HELP, get_option_maps, grab_keyboard_docs, panel_options_spec, parse_option_spec
 
 help_text = 'A quick access terminal window that you can bring up instantly with a keypress or a command.'
@@ -100,7 +100,7 @@ opt(
 
 opt(
     'app_id',
-    f'{appname}-quick-access',
+    f'{brand_name}-quick-access',
     long_text='On Wayland set the :italic:`namespace` of the layer shell surface. On X11 set the WM_CLASS assigned to the quick access window. (Linux only)',
 )
 
@@ -122,7 +122,7 @@ def options_spec() -> str:
 --config -c
 type=list
 completion=type:file ext:conf group:"Config files" kwds:none,NONE
-{CONFIG_HELP.format(conf_name='quick-access-terminal', appname=appname)}
+{CONFIG_HELP.format(conf_name='quick-access-terminal', appname=brand_name)}
 
 
 --override -o

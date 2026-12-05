@@ -32,8 +32,17 @@ class TestConfParsing(BaseTest):
     def test_launcher(self):
         launcher(self)
 
+    def test_launcher_config_dir_stand(self):
+        launcher_config_dir_stand(self)
+
     def test_cli_parsing(self):
         cli_parsing(self)
+
+    def test_app_icon_option(self):
+        from kitty.config import load_config
+
+        self.ae(load_config(overrides=()).app_icon, 'minimal')
+        self.ae(load_config(overrides=('app_icon star',)).app_icon, 'star')
 
     def test_font_size_clamping(self):
         font_size_clamping(self)
@@ -380,6 +389,104 @@ def launcher(self):
             # User args passed via open --args are appended after file args (and override them)
             r, output = get_report('--title from-args', launch_services=True, config_dir=tdir)
             self.assertEqual(r.get('title'), 'from-args', f'Expected title=from-args to override from-file in:\n{output}')
+
+
+def launcher_config_dir_stand(self):
+    def run(home, **extra_env):
+        env = {k: v for k, v in os.environ.items() if k not in ('KITTY_CONFIG_DIRECTORY', 'XDG_CONFIG_DIRS')}
+        env.update({'HOME': home, 'XDG_CONFIG_HOME': os.path.join(home, '.config')}, **extra_env)
+        cp = subprocess.run([kitty_exe(), '+testing-launcher-code'], env=env, capture_output=True)
+        self.assertEqual(cp.returncode, 0, cp.stderr.decode())
+        for line in cp.stdout.decode().splitlines():
+            if line.startswith('config_dir:'):
+                return line.partition(':')[2].strip(), cp.stderr.decode()
+        raise AssertionError(f'No config_dir in launcher output:\n{cp.stdout.decode()}')
+
+    def write(path, text):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w') as f:
+            f.write(text)
+
+    def read(path):
+        with open(path) as f:
+            return f.read()
+
+    def case():
+        home = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        return home, os.path.join(home, '.config', 'kitty'), os.path.join(home, '.config', 'stand')
+
+    # nothing to migrate
+    home, kdir, sdir = case()
+    cdir, _ = run(home)
+    self.assertEqual(cdir, sdir)
+    self.assertTrue(os.path.isdir(sdir))
+    self.assertEqual(os.listdir(sdir), [])
+
+    # kitty settings are copied once
+    home, kdir, sdir = case()
+    write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
+    write(os.path.join(kdir, 'themes', 'a.conf'), 'foreground red\n')
+    os.mkfifo(os.path.join(kdir, 'fifo'))
+    cdir, _ = run(home)
+    self.assertEqual(cdir, sdir)
+    self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 13\n')
+    self.assertEqual(read(os.path.join(sdir, 'themes', 'a.conf')), 'foreground red\n')
+    self.assertFalse(os.path.lexists(os.path.join(sdir, 'fifo')))
+    self.assertEqual(read(os.path.join(kdir, 'kitty.conf')), 'font_size 13\n')
+    # deleting kitty.conf later does not copy it again
+    os.remove(os.path.join(sdir, 'kitty.conf'))
+    run(home)
+    self.assertFalse(os.path.exists(os.path.join(sdir, 'kitty.conf')))
+
+    # a stand folder created earlier (e.g. by a kitten) without kitty.conf still
+    # gets the kitty settings, and files already in it are kept
+    home, kdir, sdir = case()
+    write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
+    write(os.path.join(kdir, 'current-theme.conf'), 'from kitty\n')
+    write(os.path.join(sdir, 'current-theme.conf'), 'from stand\n')
+    _, stderr = run(home)
+    self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 13\n')
+    self.assertEqual(read(os.path.join(sdir, 'current-theme.conf')), 'from stand\n')
+    self.assertEqual(stderr, '')
+
+    # kitty folder is a symlink (dotfiles), with a symlink inside it
+    home, kdir, sdir = case()
+    dots = os.path.join(home, 'dotfiles', 'kitty')
+    write(os.path.join(dots, 'kitty.conf'), 'font_size 14\n')
+    write(os.path.join(home, 'dotfiles', 'shared.conf'), 'x\n')
+    os.symlink('../shared.conf', os.path.join(dots, 'extra.conf'))
+    os.symlink('kitty.conf', os.path.join(dots, 'inner.conf'))
+    os.makedirs(os.path.dirname(kdir))
+    os.symlink(dots, kdir)
+    run(home)
+    self.assertFalse(os.path.islink(os.path.join(sdir, 'kitty.conf')))
+    self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 14\n')
+    # a relative link pointing outside the copied folder still reaches its target
+    self.assertTrue(os.path.islink(os.path.join(sdir, 'extra.conf')))
+    self.assertEqual(read(os.path.join(sdir, 'extra.conf')), 'x\n')
+    # a relative link inside the copied folder stays relative
+    self.assertEqual(os.readlink(os.path.join(sdir, 'inner.conf')), 'kitty.conf')
+
+    # unreadable file: warn, keep going, do not fail
+    if os.geteuid() != 0:
+        home, kdir, sdir = case()
+        write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
+        secret = os.path.join(kdir, 'secret.conf')
+        write(secret, 'x\n')
+        os.chmod(secret, 0)
+        cdir, stderr = run(home)
+        self.assertEqual(cdir, sdir)
+        self.assertIn('stand: could not copy', stderr)
+        self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 13\n')
+
+    # KITTY_CONFIG_DIRECTORY wins and nothing is copied
+    home, kdir, sdir = case()
+    write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
+    custom = os.path.join(home, 'custom')
+    cdir, _ = run(home, KITTY_CONFIG_DIRECTORY=custom)
+    self.assertEqual(cdir, custom)
+    self.assertFalse(os.path.exists(sdir))
 
 
 def conf_parsing(self):

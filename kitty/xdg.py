@@ -170,7 +170,7 @@ def desktop_file_id_for_appname(appname: str) -> str:
 def kitty_desktop_entry() -> str:
     # The name of the desktop file kitty was launched from, without the
     # .desktop suffix, for use as the desktop-entry hint in notifications.
-    from .constants import appname
+    from .constants import brand_name
 
     if flatpak_id := os.environ.get('FLATPAK_ID'):
         return flatpak_id
@@ -178,4 +178,4 @@ def kitty_desktop_entry() -> str:
         bname = os.path.basename(gio_df)
         if bname.endswith('.desktop'):
             return bname[: -len('.desktop')]
-    return desktop_file_id_for_appname(appname)
+    return desktop_file_id_for_appname(brand_name)
