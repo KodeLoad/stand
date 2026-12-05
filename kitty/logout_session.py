@@ -35,7 +35,7 @@ from contextlib import suppress
 from gettext import gettext as _
 from typing import TYPE_CHECKING, NamedTuple, Protocol
 
-from .constants import cache_dir, clear_handled_signals, is_macos, kitty_exe
+from .constants import brand_name, cache_dir, clear_handled_signals, is_macos, kitty_exe
 from .fast_data_types import AES256GCMDecrypt, AES256GCMEncrypt, Screen, Secret, application_logout_requested_at, get_options, monotonic, random_secret
 from .options.types import Options
 from .typing_compat import BossType
@@ -51,7 +51,7 @@ ATTEMPTS_FILE = 'attempts'
 KEY_ID_FILE = 'key-id'
 SAVER_LOCK_FILE = 'saver.lock'
 KEY_ID_BYTES = 16
-KEYCHAIN_SERVICE = 'net.kovidgoyal.kitty.session-saved-at-logout'
+KEYCHAIN_SERVICE = f'net.kodeload.{brand_name}.session-saved-at-logout'
 ENCRYPTED_FILE_MAGIC = b'kitty-snapshot-1'
 IV_SIZE, TAG_SIZE = 12, 16
 CLAIMED_MARKER = '.claimed-by-'

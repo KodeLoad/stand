@@ -439,12 +439,16 @@ def launcher_config_dir_stand(self):
     run(home)
     self.assertFalse(os.path.exists(os.path.join(sdir, 'kitty.conf')))
 
-    # an existing stand folder is left alone
+    # a stand folder created earlier (e.g. by a kitten) without kitty.conf still
+    # gets the kitty settings, and files already in it are kept
     home, kdir, sdir = case()
     write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
-    os.makedirs(sdir)
-    run(home)
-    self.assertEqual(os.listdir(sdir), [])
+    write(os.path.join(kdir, 'current-theme.conf'), 'from kitty\n')
+    write(os.path.join(sdir, 'current-theme.conf'), 'from stand\n')
+    _, stderr = run(home)
+    self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 13\n')
+    self.assertEqual(read(os.path.join(sdir, 'current-theme.conf')), 'from stand\n')
+    self.assertEqual(stderr, '')
 
     # kitty folder is a symlink (dotfiles), with a symlink inside it
     home, kdir, sdir = case()
@@ -452,12 +456,17 @@ def launcher_config_dir_stand(self):
     write(os.path.join(dots, 'kitty.conf'), 'font_size 14\n')
     write(os.path.join(home, 'dotfiles', 'shared.conf'), 'x\n')
     os.symlink('../shared.conf', os.path.join(dots, 'extra.conf'))
+    os.symlink('kitty.conf', os.path.join(dots, 'inner.conf'))
     os.makedirs(os.path.dirname(kdir))
     os.symlink(dots, kdir)
     run(home)
     self.assertFalse(os.path.islink(os.path.join(sdir, 'kitty.conf')))
     self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 14\n')
-    self.assertEqual(os.readlink(os.path.join(sdir, 'extra.conf')), '../shared.conf')
+    # a relative link pointing outside the copied folder still reaches its target
+    self.assertTrue(os.path.islink(os.path.join(sdir, 'extra.conf')))
+    self.assertEqual(read(os.path.join(sdir, 'extra.conf')), 'x\n')
+    # a relative link inside the copied folder stays relative
+    self.assertEqual(os.readlink(os.path.join(sdir, 'inner.conf')), 'kitty.conf')
 
     # unreadable file: warn, keep going, do not fail
     if os.geteuid() != 0:

@@ -277,13 +277,33 @@ class TestBuild(BaseTest):
         from kitty.utils import app_icon_needs_update, record_app_icon
 
         with tempfile.TemporaryDirectory() as bundle:
-            self.assertTrue(app_icon_needs_update(bundle, '/icons/minimal.png', 100))
-            record_app_icon(bundle, '/icons/minimal.png', 100)
-            self.assertFalse(app_icon_needs_update(bundle, '/icons/minimal.png', 100))
+            # the default icon is already the bundle's own icon: leave the bundle alone
+            self.assertFalse(app_icon_needs_update(bundle, '/icons/minimal.png', 100, is_default=True))
+            self.assertTrue(app_icon_needs_update(bundle, '/icons/star.png', 100, is_default=False))
+            record_app_icon(bundle, '/icons/star.png', 100)
+            self.assertFalse(app_icon_needs_update(bundle, '/icons/star.png', 100, is_default=False))
             # switching to an icon file older than the applied one still updates
-            self.assertTrue(app_icon_needs_update(bundle, '/icons/star.png', 50))
+            self.assertTrue(app_icon_needs_update(bundle, '/icons/arrow.png', 50, is_default=False))
             # editing the same icon file updates
-            self.assertTrue(app_icon_needs_update(bundle, '/icons/minimal.png', 200))
+            self.assertTrue(app_icon_needs_update(bundle, '/icons/star.png', 200, is_default=False))
+            # going back to the default after customizing updates
+            self.assertTrue(app_icon_needs_update(bundle, '/icons/minimal.png', 100, is_default=True))
+
+    def test_macos_app_bundle(self) -> None:
+        from kitty.utils import macos_app_bundle
+
+        self.assertEqual(macos_app_bundle('/Applications/stand.app/Contents/MacOS'), '/Applications/stand.app')
+        self.assertEqual(macos_app_bundle('/x/kitty/launcher/kitty.app/Contents/MacOS'), '/x/kitty/launcher/kitty.app')
+        # a source build runs from kitty/launcher, which is not inside a bundle
+        self.assertIsNone(macos_app_bundle('/x/stand/kitty/launcher'))
+        self.assertIsNone(macos_app_bundle(''))
+
+    def test_logout_keychain_service_is_stand(self) -> None:
+        # kitty prunes keys under its service that it has no snapshot for, so
+        # sharing kitty's service would let each app delete the other's keys
+        from kitty.logout_session import KEYCHAIN_SERVICE
+
+        self.assertEqual(KEYCHAIN_SERVICE, 'net.kodeload.stand.session-saved-at-logout')
 
     def test_ca_certificates(self):
         import ssl

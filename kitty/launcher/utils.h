@@ -240,7 +240,11 @@ copy_config_file(const char *src, const char *dest, mode_t mode) {
     int in = open(src, O_RDONLY | O_CLOEXEC);
     if (in < 0) { report_copy_failure(src); return; }
     int out = open(dest, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode & 07777);
-    if (out < 0) { report_copy_failure(dest); close(in); return; }
+    if (out < 0) {
+        if (errno != EEXIST) report_copy_failure(dest);  // existing files are kept
+        close(in);
+        return;
+    }
     char buf[16 * 1024];
     ssize_t n;
     while ((n = read(in, buf, sizeof(buf))) != 0) {
@@ -263,8 +267,25 @@ copy_config_file(const char *src, const char *dest, mode_t mode) {
     close(in); close(out);
 }
 
+// Relative link targets that leave the copied tree (root) are made absolute,
+// so they still reach the same file from the new location.
 static void
-copy_config_tree(const char *src, const char *dest) {
+copy_config_link(const char *src_dir, const char *root, const char *target, const char *dest) {
+    char resolved[PATH_MAX], joined[PATH_MAX];
+    const char *final_target = target;
+    if (target[0] != '/') {
+        int n = snprintf(joined, sizeof(joined), "%s/%s", src_dir, target);
+        if (n > 0 && (size_t)n < sizeof(joined)) {
+            lexical_absolute_path(joined, resolved, sizeof(resolved));
+            size_t rlen = strlen(root);
+            if (!(strncmp(resolved, root, rlen) == 0 && (resolved[rlen] == '/' || resolved[rlen] == 0))) final_target = resolved;
+        }
+    }
+    if (symlink(final_target, dest) != 0 && errno != EEXIST) report_copy_failure(dest);
+}
+
+static void
+copy_config_tree(const char *src, const char *dest, const char *root) {
     DIR *d = opendir(src);
     if (!d) { report_copy_failure(src); return; }
     struct dirent *e;
@@ -279,10 +300,10 @@ copy_config_tree(const char *src, const char *dest) {
             ssize_t len = readlink(s, link, sizeof(link) - 1);
             if (len < 0) { report_copy_failure(s); continue; }
             link[len] = 0;
-            if (symlink(link, t) != 0) report_copy_failure(t);
+            copy_config_link(src, root, link, t);
         } else if (S_ISDIR(st.st_mode)) {
-            if (mkdir(t, st.st_mode & 07777) != 0) { report_copy_failure(t); continue; }
-            copy_config_tree(s, t);
+            if (mkdir(t, st.st_mode & 07777) != 0 && errno != EEXIST) { report_copy_failure(t); continue; }
+            copy_config_tree(s, t, root);
         } else if (S_ISREG(st.st_mode)) {
             copy_config_file(s, t, st.st_mode);
         }
@@ -290,14 +311,22 @@ copy_config_tree(const char *src, const char *dest) {
     closedir(d);
 }
 
-// Copies the kitty config dir into a newly created stand config dir, once.
+// Copies the kitty config dir into the stand config dir, once: a marker file
+// records that it was done (or attempted), so deleting kitty.conf later or a
+// failed copy does not cause it to be copied again.
 static void
 migrate_kitty_config(const char *dest) {
-    char kdir[PATH_MAX], real[PATH_MAX];
+    char kdir[PATH_MAX], real[PATH_MAX], path[PATH_MAX];
+    int n = snprintf(path, sizeof(path), "%s/kitty.conf", dest);
+    if (n < 0 || (size_t)n >= sizeof(path) || access(path, F_OK) == 0) return;
+    n = snprintf(path, sizeof(path), "%s/.migrated-from-kitty", dest);
+    if (n < 0 || (size_t)n >= sizeof(path) || access(path, F_OK) == 0) return;
     if (!find_existing_config_dir("kitty", kdir, sizeof(kdir))) return;
     if (!realpath(kdir, real)) { report_copy_failure(kdir); return; }
     if (!makedirs(dest, 0755)) { report_copy_failure(dest); return; }
-    copy_config_tree(real, dest);
+    copy_config_tree(real, dest, real);
+    int fd = open(path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
+    if (fd > -1) close(fd);
 }
 
 static bool
@@ -316,8 +345,7 @@ get_config_dir(char *output, size_t outputsz) {
     expand_tilde(q, buf1, sizeof(buf1));
     lexical_absolute_path(buf1, buf2, sizeof(buf2));
     safe_snprintf(output, outputsz, "%s/%s", buf2, BRAND_NAME);
-    struct stat st;
-    if (lstat(output, &st) != 0 && errno == ENOENT) migrate_kitty_config(output);
+    migrate_kitty_config(output);
     if (makedirs(output, 0755)) return true;
     return false;
 }

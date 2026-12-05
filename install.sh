@@ -51,13 +51,19 @@ info "Building (the first build downloads dependencies and takes a few minutes)"
 info "Linking stand into $STAND_BIN"
 mkdir -p "$STAND_BIN"
 ln -sf "$STAND_DIR/kitty/launcher/stand" "$STAND_BIN/stand"
-# stand's kitten uses stand's settings folder, so only add it when it would not
-# take the place of another kitten (such as one from an installed kitty).
+# stand's kitten uses stand's settings folder, so only add it when kitty is not
+# installed, otherwise kitty would start using stand's kitten. Inside stand,
+# any kitten uses stand's settings, and stand +kitten always works.
 existing_kitten="$(command -v kitten 2>/dev/null || true)"
-case "$existing_kitten" in
-    ""|"$STAND_BIN/kitten") ln -sf "$STAND_DIR/kitty/launcher/kitten" "$STAND_BIN/kitten" ;;
-    *) info "Keeping the existing kitten at $existing_kitten" ;;
-esac
+existing_kitty="$(command -v kitty 2>/dev/null || true)"
+if [ "$existing_kitten" = "$STAND_BIN/kitten" ] || {
+    [ -z "$existing_kitten" ] && [ -z "$existing_kitty" ] &&
+    [ ! -e /Applications/kitty.app ] && [ ! -e "$HOME/Applications/kitty.app" ]
+}; then
+    ln -sf "$STAND_DIR/kitty/launcher/kitten" "$STAND_BIN/kitten"
+else
+    info "kitty is installed, so kitten is left as it is (use: stand +kitten)"
+fi
 
 if [ "$(uname)" = "Darwin" ] && [ "${STAND_MACOS_APP:-0}" = "1" ]; then
     mkdir -p "$HOME/Applications"

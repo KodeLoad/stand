@@ -1243,13 +1243,25 @@ def _applied_app_icon_record(bundle_path: str) -> str:
     return os.path.join(bundle_path, '.stand-app-icon')
 
 
-def app_icon_needs_update(bundle_path: str, icon_path: str, icon_mtime: float) -> bool:
-    # True unless this exact icon file, unchanged, was the last one applied to the bundle
+def macos_app_bundle(exe_dir: str) -> str | None:
+    # The .app bundle stand runs from, or None when not run from a bundle,
+    # such as a source build run from kitty/launcher
+    if exe_dir.endswith('/Contents/MacOS'):
+        bundle = os.path.dirname(os.path.dirname(exe_dir))
+        if bundle.endswith('.app'):
+            return bundle
+    return None
+
+
+def app_icon_needs_update(bundle_path: str, icon_path: str, icon_mtime: float, is_default: bool) -> bool:
+    # True unless this exact icon file, unchanged, was the last one applied to
+    # the bundle. The default icon is the bundle's own, so it needs applying
+    # only to undo an earlier custom icon.
     try:
         with open(_applied_app_icon_record(bundle_path)) as f:
             applied_path, _, applied_mtime = f.read().rpartition('\n')
     except OSError:
-        return True
+        return not is_default
     return applied_path != icon_path or applied_mtime != repr(icon_mtime)
 
 
