@@ -1215,10 +1215,10 @@ def safe_mtime(path: str) -> float | None:
 
 @run_once
 def get_custom_window_icon() -> tuple[float, str] | tuple[None, None]:
-    if config_dir_files_ignored():
-        return None, None
-    filenames = ['kitty.app.png']
-    if is_macos:
+    # With --config=NONE the icon files in the config dir are ignored, but
+    # app_icon (set with --override, or the default) still applies
+    filenames = [] if config_dir_files_ignored() else ['kitty.app.png']
+    if is_macos and filenames:
         # On macOS, prefer icns to png.
         filenames.insert(0, 'kitty.app.icns')
     for name in filenames:

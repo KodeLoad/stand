@@ -251,6 +251,9 @@ class TestBuild(BaseTest):
             width, height = struct.unpack('>II', header[16:24])
             self.assertEqual(width, height, path)
             self.assertGreaterEqual(width, 100, path)
+            # X11 refuses window icons larger than 128x128 (larger icons
+            # would need a <name>-128.png next to them)
+            self.assertLessEqual(width, 128, path)
 
     def test_resolve_app_icon(self) -> None:
         import tempfile
@@ -270,6 +273,30 @@ class TestBuild(BaseTest):
         os.makedirs(config_dir, exist_ok=True)
         with tempfile.NamedTemporaryFile(suffix='.png', dir=config_dir) as f:
             self.assertEqual(resolve_app_icon(os.path.basename(f.name)), f.name)
+
+    def test_custom_window_icon_with_config_none(self) -> None:
+        import tempfile
+        from unittest.mock import patch
+
+        from kitty.constants import set_ignore_config_dir_files, stand_icons_dir
+        from kitty.utils import get_custom_window_icon
+
+        class Opts:
+            app_icon = 'star'
+
+        with tempfile.TemporaryDirectory() as tdir:
+            with open(os.path.join(tdir, 'kitty.app.png'), 'wb') as f:
+                f.write(b'x')
+            for ignored, expected in ((False, os.path.join(tdir, 'kitty.app.png')), (True, os.path.join(stand_icons_dir, 'star.png'))):
+                # --config=NONE skips the icon files in the config dir, but not app_icon
+                get_custom_window_icon.clear_cached()
+                set_ignore_config_dir_files(ignored)
+                try:
+                    with patch('kitty.utils.config_dir', tdir), patch('kitty.utils.get_options', return_value=Opts), patch('kitty.utils.is_macos', False):
+                        self.assertEqual(get_custom_window_icon()[1], expected)
+                finally:
+                    set_ignore_config_dir_files(False)
+                    get_custom_window_icon.clear_cached()
 
     def test_app_icon_needs_update(self) -> None:
         import tempfile

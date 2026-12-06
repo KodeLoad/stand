@@ -2018,7 +2018,8 @@ class TabManager:  # {{{
 
             if self.wm_class and self.wm_class != brand_name:
                 prefix.append(f'os_window_class {sanitize_for_session_line(self.wm_class)}')
-            if self.wm_name and self.wm_name != brand_name:
+            # When restored, a missing name is taken from the class
+            if self.wm_name and self.wm_name != (self.wm_class or brand_name):
                 prefix.append(f'os_window_name {sanitize_for_session_line(self.wm_name)}')
             if ser_opts.os_window_geometry:
                 prefix.extend(self.serialize_geometry_as_session())

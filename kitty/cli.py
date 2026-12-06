@@ -715,7 +715,7 @@ def parse_args(
     return ans, parse_cmdline(oc, disabled, ans, args=args, track_seen_options=track_seen_options)
 
 
-SYSTEM_CONF = f'/etc/xdg/{appname}/{appname}.conf'
+SYSTEM_CONF = f'/etc/xdg/{brand_name}/{appname}.conf'
 
 
 def default_config_paths(conf_paths: Sequence[str]) -> tuple[str, ...]:

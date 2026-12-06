@@ -313,6 +313,9 @@ class LaunchWrapperTest(BaseTest):
         self.assertEqual(c.final_env['KITTY_CONFIG_DIRECTORY'], config_dir)
         c = self._fork(env={'KITTY_CONFIG_DIRECTORY': '/custom'})[0]
         self.assertEqual(c.final_env['KITTY_CONFIG_DIRECTORY'], '/custom')
+        # an empty value counts as unset, as it does in the launcher
+        c = self._fork(env={'KITTY_CONFIG_DIRECTORY': ''})[0]
+        self.assertEqual(c.final_env['KITTY_CONFIG_DIRECTORY'], config_dir)
 
     def _recording(self, ans):
         def func(ctx):

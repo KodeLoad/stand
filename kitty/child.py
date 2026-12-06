@@ -566,7 +566,9 @@ class Child:
             env['TERMINFO'] = base64_terminfo_data()
         env['KITTY_INSTALLATION_DIR'] = kitty_base_dir
         # So that kitten, even one from an installed kitty, uses stand's settings
-        env.setdefault('KITTY_CONFIG_DIRECTORY', config_dir)
+        # (an empty value counts as unset, as it does in the launcher)
+        if not env.get('KITTY_CONFIG_DIRECTORY'):
+            env['KITTY_CONFIG_DIRECTORY'] = config_dir
         path: str | None = env.get('PATH', DELETE_ENV_VAR)
         if self.hold and (not path or path is DELETE_ENV_VAR):
             # The hold kitten looks up the program in Go, which does not search
