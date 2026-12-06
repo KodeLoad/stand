@@ -27,6 +27,7 @@ def initialize_constants():
     nv = re.search(r'Version\((\d+), (\d+), (\d+)\)', src)
     kitty_constants['version'] = f'{nv.group(1)}.{nv.group(2)}.{nv.group(3)}'
     kitty_constants['appname'] = re.search(r'appname: str\s+=\s+(u{0,1})[\'"]([^\'"]+)[\'"]', src).group(2)
+    kitty_constants['brand_name'] = re.search(r'brand_name: str\s+=\s+[\'"]([^\'"]+)[\'"]', src).group(1)
     kitty_constants['cacerts_url'] = 'https://curl.haxx.se/ca/cacert.pem'
     return kitty_constants
 

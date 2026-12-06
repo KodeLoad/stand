@@ -418,6 +418,8 @@ class Freeze(object):
         shutil.rmtree(self.python_stdlib)
         iv['build_frozen_launcher']([path_to_freeze_dir(), self.obj_dir])
         os.rename(join(dirname(self.contents_dir), 'bin', 'kitty'), join(self.contents_dir, 'MacOS', 'kitty'))
+        # stand is the command users run, a link to the kitty binary
+        os.symlink('kitty', join(self.contents_dir, 'MacOS', kitty_constants['brand_name']))
         shutil.rmtree(join(dirname(self.contents_dir), 'bin'))
         self.fix_dependencies_in_lib(join(self.contents_dir, 'MacOS', 'kitty'))
         for f in glob.glob(join(self.contents_dir, '*.app', 'Contents', 'MacOS', '*')):

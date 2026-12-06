@@ -2132,6 +2132,7 @@ def create_minimal_macos_bundle(args: Options, launcher_dir: str, relocate: bool
     if relocate:
         shutil.copy2(os.path.join(launcher_dir, 'kitty'), bin_dir)
         shutil.copy2(os.path.join(launcher_dir, 'kitten'), bin_dir)
+        create_brand_link(bin_dir)
     else:
         build_launcher(args, bin_dir)
         build_static_kittens(args, launcher_dir=bin_dir)
