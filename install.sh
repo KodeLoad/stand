@@ -15,10 +15,8 @@
 
 set -eu
 
-STAND_DIR="${STAND_DIR:-$HOME/.local/share/stand}"
-STAND_BIN="${STAND_BIN:-$HOME/.local/bin}"
-STAND_REPO="${STAND_REPO:-https://github.com/KodeLoad/stand.git}"
-STAND_BRANCH="${STAND_BRANCH:-master}"
+# Everything runs from main, called on the last line, so a download cut off
+# part-way runs nothing instead of half a script.
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -27,55 +25,76 @@ need() {
     command -v "$1" >/dev/null 2>&1 || die "$1 is required but was not found. $2"
 }
 
-need git "Install git and try again."
-need go "Install Go from https://go.dev/doc/install and try again."
-need cc "Install a C compiler (on macOS: xcode-select --install) and try again."
+# Relative paths are taken from the folder the installer was started in
+absolute() {
+    case "$1" in
+        /*) printf '%s\n' "$1" ;;
+        *) printf '%s\n' "$PWD/$1" ;;
+    esac
+}
 
-if [ -d "$STAND_DIR/.git" ]; then
-    info "Updating $STAND_DIR"
-    git -C "$STAND_DIR" fetch --depth 1 origin "$STAND_BRANCH"
-    git -C "$STAND_DIR" checkout -q -B "$STAND_BRANCH" FETCH_HEAD
-elif [ -e "$STAND_DIR" ]; then
-    die "$STAND_DIR exists and is not a git checkout. Remove it or set STAND_DIR."
-else
-    info "Cloning $STAND_REPO into $STAND_DIR"
-    mkdir -p "$(dirname "$STAND_DIR")"
-    git clone --depth 1 --branch "$STAND_BRANCH" "$STAND_REPO" "$STAND_DIR"
-fi
+main() {
+    STAND_DIR="$(absolute "${STAND_DIR:-$HOME/.local/share/stand}")"
+    STAND_BIN="$(absolute "${STAND_BIN:-$HOME/.local/bin}")"
+    STAND_REPO="${STAND_REPO:-https://github.com/KodeLoad/stand.git}"
+    STAND_BRANCH="${STAND_BRANCH:-master}"
 
-cd "$STAND_DIR"
-info "Building (the first build downloads dependencies and takes a few minutes)"
-./dev.sh build
+    need git "Install git and try again."
+    need go "Install Go from https://go.dev/doc/install and try again."
+    need cc "Install a C compiler (on macOS: xcode-select --install) and try again."
 
-# stand is installed as "stand" so it never replaces an existing kitty.
-info "Linking stand into $STAND_BIN"
-mkdir -p "$STAND_BIN"
-ln -sf "$STAND_DIR/kitty/launcher/stand" "$STAND_BIN/stand"
-# stand's kitten uses stand's settings folder, so only add it when kitty is not
-# installed, otherwise kitty would start using stand's kitten. Inside stand,
-# any kitten uses stand's settings, and stand +kitten always works.
-existing_kitten="$(command -v kitten 2>/dev/null || true)"
-existing_kitty="$(command -v kitty 2>/dev/null || true)"
-if [ "$existing_kitten" = "$STAND_BIN/kitten" ] || {
-    [ -z "$existing_kitten" ] && [ -z "$existing_kitty" ] &&
-    [ ! -e /Applications/kitty.app ] && [ ! -e "$HOME/Applications/kitty.app" ]
-}; then
-    ln -sf "$STAND_DIR/kitty/launcher/kitten" "$STAND_BIN/kitten"
-else
-    info "kitty is installed, so kitten is left as it is (use: stand +kitten)"
-fi
-
-if [ "$(uname)" = "Darwin" ] && [ "${STAND_MACOS_APP:-0}" = "1" ]; then
-    mkdir -p "$HOME/Applications"
-    if [ -e "$HOME/Applications/stand.app" ] && [ ! -L "$HOME/Applications/stand.app" ]; then
-        die "$HOME/Applications/stand.app already exists and is not a link to stand. Remove it and re-run."
+    if [ -d "$STAND_DIR/.git" ]; then
+        origin="$(git -C "$STAND_DIR" remote get-url origin 2>/dev/null || true)"
+        [ "$origin" = "$STAND_REPO" ] ||
+            die "$STAND_DIR is a checkout of ${origin:-an unknown repository}, not $STAND_REPO. Set STAND_REPO to it, or remove $STAND_DIR."
+        info "Updating $STAND_DIR"
+        git -C "$STAND_DIR" fetch --depth 1 origin "$STAND_BRANCH"
+        git -C "$STAND_DIR" checkout -q -B "$STAND_BRANCH" FETCH_HEAD
+    elif [ -e "$STAND_DIR" ]; then
+        die "$STAND_DIR exists and is not a git checkout. Remove it or set STAND_DIR."
+    else
+        info "Cloning $STAND_REPO into $STAND_DIR"
+        mkdir -p "$(dirname "$STAND_DIR")"
+        git clone --depth 1 --branch "$STAND_BRANCH" "$STAND_REPO" "$STAND_DIR"
     fi
-    ln -sfn "$STAND_DIR/kitty/launcher/kitty.app" "$HOME/Applications/stand.app"
-    info "Linked $HOME/Applications/stand.app"
-fi
 
-info "Installed $("$STAND_BIN/stand" --version)"
-case ":$PATH:" in
-    *":$STAND_BIN:"*) ;;
-    *) info "Add $STAND_BIN to your PATH to run stand from anywhere." ;;
-esac
+    cd "$STAND_DIR"
+    info "Building (the first build downloads dependencies and takes a few minutes)"
+    ./dev.sh build
+
+    # stand is installed as "stand" so it never replaces an existing kitty.
+    info "Linking stand into $STAND_BIN"
+    mkdir -p "$STAND_BIN"
+    ln -sf "$STAND_DIR/kitty/launcher/stand" "$STAND_BIN/stand"
+    # stand's kitten uses stand's settings folder, so only add it when kitty is
+    # not installed, otherwise kitty would start using stand's kitten. Inside
+    # stand, any kitten uses stand's settings, and stand +kitten always works.
+    # A kitten already in STAND_BIN is replaced only if it is stand's own link.
+    stand_kitten="$STAND_DIR/kitty/launcher/kitten"
+    if [ -L "$STAND_BIN/kitten" ] && [ "$(readlink "$STAND_BIN/kitten")" = "$stand_kitten" ]; then
+        ln -sf "$stand_kitten" "$STAND_BIN/kitten"
+    elif [ ! -e "$STAND_BIN/kitten" ] && [ ! -L "$STAND_BIN/kitten" ] &&
+        ! command -v kitten >/dev/null 2>&1 && ! command -v kitty >/dev/null 2>&1 &&
+        [ ! -e /Applications/kitty.app ] && [ ! -e "$HOME/Applications/kitty.app" ]; then
+        ln -s "$stand_kitten" "$STAND_BIN/kitten"
+    else
+        info "kitty or another kitten is installed, so kitten is left as it is (use: stand +kitten)"
+    fi
+
+    if [ "$(uname)" = "Darwin" ] && [ "${STAND_MACOS_APP:-0}" = "1" ]; then
+        mkdir -p "$HOME/Applications"
+        if [ -e "$HOME/Applications/stand.app" ] && [ ! -L "$HOME/Applications/stand.app" ]; then
+            die "$HOME/Applications/stand.app already exists and is not a link to stand. Remove it and re-run."
+        fi
+        ln -sfn "$STAND_DIR/kitty/launcher/kitty.app" "$HOME/Applications/stand.app"
+        info "Linked $HOME/Applications/stand.app"
+    fi
+
+    info "Installed $("$STAND_BIN/stand" --version)"
+    case ":$PATH:" in
+        *":$STAND_BIN:"*) ;;
+        *) info "Add $STAND_BIN to your PATH to run stand from anywhere." ;;
+    esac
+}
+
+main "$@"

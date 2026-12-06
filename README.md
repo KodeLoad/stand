@@ -133,6 +133,9 @@ then to pick up updated dependencies.
 
 ### macOS app
 
+Packaging needs Python 3.12 or newer as `python3`; the source build above
+does not.
+
 ```sh
 make app
 ```
@@ -149,8 +152,17 @@ make linux-package
 ```
 
 This stages stand in `linux-package/`, including `bin/stand` and a
-`stand.desktop` entry. Copy its contents into `/usr` (or another prefix) to
-install it system-wide.
+`stand.desktop` entry. The staged tree also contains `bin/kitty`, `bin/kitten`
+and `lib/kitty`, so do not copy it over a prefix that has kitty in it, such as
+`/usr`. Give it a folder of its own and expose only the `stand` command, its
+desktop entries and its icon:
+
+```sh
+sudo cp -a linux-package /opt/stand
+sudo ln -s /opt/stand/bin/stand /usr/local/bin/stand
+sudo cp /opt/stand/share/applications/stand*.desktop /usr/local/share/applications/
+sudo cp /opt/stand/share/icons/hicolor/128x128/apps/stand.png /usr/local/share/icons/hicolor/128x128/apps/
+```
 
 ### Updating
 
