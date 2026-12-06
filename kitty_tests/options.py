@@ -468,6 +468,48 @@ def launcher_config_dir_stand(self):
     # a relative link inside the copied folder stays relative
     self.assertEqual(os.readlink(os.path.join(sdir, 'inner.conf')), 'kitty.conf')
 
+    # a link through a symlinked folder followed by .. reaches the same file
+    home, kdir, sdir = case()
+    write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
+    write(os.path.join(home, 'dots', 'themes', 'theme.conf'), 'right\n')
+    write(os.path.join(home, 'shared', 'theme.conf'), 'wrong\n')
+    os.makedirs(os.path.join(home, 'dots', 'themes', 'version'))
+    os.symlink(os.path.join(home, 'dots', 'themes', 'version'), os.path.join(home, 'shared', 'current'))
+    os.symlink('../../shared/current/../theme.conf', os.path.join(kdir, 'theme.conf'))
+    self.assertEqual(read(os.path.join(kdir, 'theme.conf')), 'right\n')
+    run(home)
+    self.assertEqual(read(os.path.join(sdir, 'theme.conf')), 'right\n')
+
+    if os.geteuid() != 0:
+        # read-only kitty folder (e.g. the Nix store): copied, and the copy is writable
+        home, kdir, sdir = case()
+        write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
+        write(os.path.join(kdir, 'sub', 'a.conf'), 'a\n')
+        for p in (os.path.join(kdir, 'kitty.conf'), os.path.join(kdir, 'sub', 'a.conf')):
+            os.chmod(p, 0o444)
+        os.chmod(os.path.join(kdir, 'sub'), 0o555)
+        os.chmod(kdir, 0o555)
+        self.addCleanup(os.chmod, kdir, 0o755)
+        self.addCleanup(os.chmod, os.path.join(kdir, 'sub'), 0o755)
+        _, stderr = run(home)
+        self.assertEqual(stderr, '')
+        self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 13\n')
+        self.assertEqual(read(os.path.join(sdir, 'sub', 'a.conf')), 'a\n')
+        self.assertTrue(os.access(os.path.join(sdir, 'kitty.conf'), os.W_OK))
+        self.assertTrue(os.access(os.path.join(sdir, 'sub'), os.W_OK))
+
+    # a private kitty folder gives a private copy, also when the stand folder exists
+    home, kdir, sdir = case()
+    write(os.path.join(kdir, 'kitty.conf'), 'password x\n')
+    os.chmod(os.path.join(kdir, 'kitty.conf'), 0o644)
+    os.chmod(kdir, 0o700)
+    os.makedirs(sdir, mode=0o755)
+    os.chmod(sdir, 0o755)
+    run(home)
+    self.assertEqual(os.stat(sdir).st_mode & 0o777, 0o700)
+    self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'password x\n')
+    self.assertFalse([x for x in os.listdir(sdir) if 'stand-tmp' in x])
+
     # unreadable file: warn, keep going, do not fail
     if os.geteuid() != 0:
         home, kdir, sdir = case()

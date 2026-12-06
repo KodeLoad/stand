@@ -188,25 +188,27 @@ makedirs(const char *path, int mode) {
     return makedirs_cleaned(pbuf, mode, &buffer);
 }
 
+// access_mode is checked on the folder: W_OK for the folder stand uses, and
+// R_OK | X_OK for a kitty folder that is only read from, which may be read-only.
 static bool
-is_dir_ok_for_config(char *q, size_t qsz, const char *name) {
+is_dir_ok_for_config(char *q, size_t qsz, const char *name, int access_mode) {
     size_t len = strlen(q);
     int n = snprintf(q + len, qsz - len, "/%s/kitty.conf", name);
     if (n < 0 || (size_t)n >= qsz - len) return false;
     if (access(q, F_OK) != 0) return false;
     q[len + 1 + strlen(name)] = 0;
-    return access(q, W_OK) == 0;
+    return access(q, access_mode) == 0;
 }
 
 static bool
-find_existing_config_dir(const char *name, char *output, size_t outputsz) {
+find_existing_config_dir(const char *name, char *output, size_t outputsz, int access_mode) {
     const char *q;
     char buf1[PATH_MAX], buf2[PATH_MAX];
 #define check_and_ret(x)                                          \
     if (x && x[0]) {                                              \
         expand_tilde(x, buf1, sizeof(buf1));                      \
         lexical_absolute_path(buf1, output, outputsz);            \
-        if (is_dir_ok_for_config(output, outputsz, name)) return true; \
+        if (is_dir_ok_for_config(output, outputsz, name, access_mode)) return true; \
     }
     q = getenv("XDG_CONFIG_HOME");
     check_and_ret(q);
@@ -228,6 +230,7 @@ find_existing_config_dir(const char *name, char *output, size_t outputsz) {
 }
 
 static bool copy_config_failed = false;
+static mode_t copy_config_umask = 022;
 
 static void
 report_copy_failure(const char *path) {
@@ -235,96 +238,126 @@ report_copy_failure(const char *path) {
     copy_config_failed = true;
 }
 
+// The copy is written to a temporary file and only then published under its
+// final name, so an interrupted copy never leaves a truncated file behind.
+// Copies are always writable by the user, even when kitty's files are not
+// (for example a read-only folder in the Nix store).
 static void
 copy_config_file(const char *src, const char *dest, mode_t mode) {
+    if (access(dest, F_OK) == 0) return;  // existing files are kept
+    char tmp[PATH_MAX];
+    int n = snprintf(tmp, sizeof(tmp), "%s.stand-tmp-XXXXXX", dest);
+    if (n < 0 || (size_t)n >= sizeof(tmp)) { errno = ENAMETOOLONG; report_copy_failure(dest); return; }
     int in = open(src, O_RDONLY | O_CLOEXEC);
     if (in < 0) { report_copy_failure(src); return; }
-    int out = open(dest, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode & 07777);
-    if (out < 0) {
-        if (errno != EEXIST) report_copy_failure(dest);  // existing files are kept
-        close(in);
-        return;
-    }
+    int out = mkstemp(tmp);
+    if (out < 0) { report_copy_failure(dest); close(in); return; }
+    bool ok = true;
     char buf[16 * 1024];
-    ssize_t n;
-    while ((n = read(in, buf, sizeof(buf))) != 0) {
-        if (n < 0) {
+    ssize_t r;
+    while (ok && (r = read(in, buf, sizeof(buf))) != 0) {
+        if (r < 0) {
             if (errno == EINTR) continue;
             report_copy_failure(src);
+            ok = false;
             break;
         }
-        for (ssize_t written = 0; written < n;) {
-            ssize_t w = write(out, buf + written, n - written);
+        for (ssize_t written = 0; written < r;) {
+            ssize_t w = write(out, buf + written, r - written);
             if (w < 0) {
                 if (errno == EINTR) continue;
                 report_copy_failure(dest);
-                close(in); close(out);
-                return;
+                ok = false;
+                break;
             }
             written += w;
         }
     }
-    close(in); close(out);
+    if (ok && fchmod(out, ((mode & 07777) | S_IWUSR | S_IRUSR) & ~copy_config_umask) != 0) { report_copy_failure(dest); ok = false; }
+    if (close(out) != 0 && ok) { report_copy_failure(dest); ok = false; }
+    close(in);
+    if (ok && link(tmp, dest) != 0 && errno != EEXIST) {
+        // Some filesystems do not support hard links
+        if (access(dest, F_OK) != 0 && rename(tmp, dest) != 0) report_copy_failure(dest);
+    }
+    unlink(tmp);
 }
 
 // Relative link targets that leave the copied tree (root) are made absolute,
-// so they still reach the same file from the new location.
+// so they still reach the same file from the new location. The target is
+// joined to the real source folder without removing "..", so that the system
+// still follows each symlink in it before applying "..", like the original.
 static void
 copy_config_link(const char *src_dir, const char *root, const char *target, const char *dest) {
     char resolved[PATH_MAX], joined[PATH_MAX];
     const char *final_target = target;
     if (target[0] != '/') {
         int n = snprintf(joined, sizeof(joined), "%s/%s", src_dir, target);
-        if (n > 0 && (size_t)n < sizeof(joined)) {
-            lexical_absolute_path(joined, resolved, sizeof(resolved));
-            size_t rlen = strlen(root);
-            if (!(strncmp(resolved, root, rlen) == 0 && (resolved[rlen] == '/' || resolved[rlen] == 0))) final_target = resolved;
-        }
+        if (n < 0 || (size_t)n >= sizeof(joined)) { errno = ENAMETOOLONG; report_copy_failure(dest); return; }
+        lexical_absolute_path(joined, resolved, sizeof(resolved));
+        size_t rlen = strlen(root);
+        if (!(strncmp(resolved, root, rlen) == 0 && (resolved[rlen] == '/' || resolved[rlen] == 0))) final_target = joined;
     }
     if (symlink(final_target, dest) != 0 && errno != EEXIST) report_copy_failure(dest);
 }
 
+static void copy_config_tree(const char *src, const char *dest, const char *root, const char *skip);
+
 static void
-copy_config_tree(const char *src, const char *dest, const char *root) {
+copy_config_entry(const char *src_dir, const char *dest_dir, const char *name, const char *root) {
+    char s[PATH_MAX], t[PATH_MAX], link[PATH_MAX];
+    struct stat st;
+    int n1 = snprintf(s, sizeof(s), "%s/%s", src_dir, name), n2 = snprintf(t, sizeof(t), "%s/%s", dest_dir, name);
+    if (n1 < 0 || (size_t)n1 >= sizeof(s) || n2 < 0 || (size_t)n2 >= sizeof(t)) { errno = ENAMETOOLONG; report_copy_failure(s); return; }
+    if (lstat(s, &st) != 0) { report_copy_failure(s); return; }
+    if (S_ISLNK(st.st_mode)) {
+        ssize_t len = readlink(s, link, sizeof(link) - 1);
+        if (len < 0) { report_copy_failure(s); return; }
+        link[len] = 0;
+        copy_config_link(src_dir, root, link, t);
+    } else if (S_ISDIR(st.st_mode)) {
+        // The user can always write to and enter the copied folders
+        if (mkdir(t, ((st.st_mode & 07777) | S_IRWXU) & ~copy_config_umask) != 0 && errno != EEXIST) { report_copy_failure(t); return; }
+        copy_config_tree(s, t, root, NULL);
+    } else if (S_ISREG(st.st_mode)) {
+        copy_config_file(s, t, st.st_mode);
+    }
+}
+
+static void
+copy_config_tree(const char *src, const char *dest, const char *root, const char *skip) {
     DIR *d = opendir(src);
     if (!d) { report_copy_failure(src); return; }
     struct dirent *e;
-    char s[PATH_MAX], t[PATH_MAX], link[PATH_MAX];
-    struct stat st;
     while ((e = readdir(d))) {
         if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
-        int n1 = snprintf(s, sizeof(s), "%s/%s", src, e->d_name), n2 = snprintf(t, sizeof(t), "%s/%s", dest, e->d_name);
-        if (n1 < 0 || (size_t)n1 >= sizeof(s) || n2 < 0 || (size_t)n2 >= sizeof(t)) { errno = ENAMETOOLONG; report_copy_failure(s); continue; }
-        if (lstat(s, &st) != 0) { report_copy_failure(s); continue; }
-        if (S_ISLNK(st.st_mode)) {
-            ssize_t len = readlink(s, link, sizeof(link) - 1);
-            if (len < 0) { report_copy_failure(s); continue; }
-            link[len] = 0;
-            copy_config_link(src, root, link, t);
-        } else if (S_ISDIR(st.st_mode)) {
-            if (mkdir(t, st.st_mode & 07777) != 0 && errno != EEXIST) { report_copy_failure(t); continue; }
-            copy_config_tree(s, t, root);
-        } else if (S_ISREG(st.st_mode)) {
-            copy_config_file(s, t, st.st_mode);
-        }
+        if (skip && strcmp(e->d_name, skip) == 0) continue;
+        copy_config_entry(src, dest, e->d_name, root);
     }
     closedir(d);
 }
 
 // Copies the kitty config dir into the stand config dir, once: a marker file
 // records that it was done (or attempted), so deleting kitty.conf later or a
-// failed copy does not cause it to be copied again.
+// failed copy does not cause it to be copied again. kitty.conf is copied last,
+// so if the copy is interrupted, the next launch finishes it.
 static void
 migrate_kitty_config(const char *dest) {
     char kdir[PATH_MAX], real[PATH_MAX], path[PATH_MAX];
+    struct stat src_st, dest_st;
     int n = snprintf(path, sizeof(path), "%s/kitty.conf", dest);
     if (n < 0 || (size_t)n >= sizeof(path) || access(path, F_OK) == 0) return;
     n = snprintf(path, sizeof(path), "%s/.migrated-from-kitty", dest);
     if (n < 0 || (size_t)n >= sizeof(path) || access(path, F_OK) == 0) return;
-    if (!find_existing_config_dir("kitty", kdir, sizeof(kdir))) return;
-    if (!realpath(kdir, real)) { report_copy_failure(kdir); return; }
-    if (!makedirs(dest, 0755)) { report_copy_failure(dest); return; }
-    copy_config_tree(real, dest, real);
+    if (!find_existing_config_dir("kitty", kdir, sizeof(kdir), R_OK | X_OK)) return;
+    if (!realpath(kdir, real) || stat(real, &src_st) != 0) { report_copy_failure(kdir); return; }
+    copy_config_umask = umask(0); umask(copy_config_umask);
+    if (!makedirs(dest, 0700) || stat(dest, &dest_st) != 0) { report_copy_failure(dest); return; }
+    // The copy is no easier for other users to read than kitty's folder was
+    mode_t hidden = 077 & ~src_st.st_mode;
+    if ((dest_st.st_mode & hidden) && chmod(dest, dest_st.st_mode & 07777 & ~hidden) != 0) { report_copy_failure(dest); return; }
+    copy_config_tree(real, dest, real, "kitty.conf");
+    copy_config_entry(real, dest, "kitty.conf", real);
     int fd = open(path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
     if (fd > -1) close(fd);
 }
@@ -339,7 +372,7 @@ get_config_dir(char *output, size_t outputsz) {
         lexical_absolute_path(buf1, output, outputsz);
         return true;
     }
-    if (find_existing_config_dir(BRAND_NAME, output, outputsz)) return true;
+    if (find_existing_config_dir(BRAND_NAME, output, outputsz, W_OK)) return true;
     q = getenv("XDG_CONFIG_HOME");
     if (!q || !q[0]) q = "~/.config";
     expand_tilde(q, buf1, sizeof(buf1));
