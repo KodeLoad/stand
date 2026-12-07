@@ -33,8 +33,30 @@ absolute() {
     esac
 }
 
+# True if a command named $1 that is not stand's own is on PATH. Inside stand
+# windows, stand's launcher folder (with its own kitty and kitten) comes first
+# on PATH, so every entry is checked, comparing files rather than path text.
+on_path_outside_stand() {
+    launcher="$STAND_DIR/kitty/launcher"
+    old_ifs=$IFS
+    IFS=:
+    set -f
+    for dir in $PATH; do
+        f="${dir:-.}/$1"
+        if [ -f "$f" ] && [ -x "$f" ] && ! [ "$f" -ef "$launcher/$1" ] &&
+            ! [ "$f" -ef "$launcher/kitty.app/Contents/MacOS/$1" ]; then
+            IFS=$old_ifs
+            set +f
+            return 0
+        fi
+    done
+    IFS=$old_ifs
+    set +f
+    return 1
+}
+
 kitty_installed() {
-    command -v kitty >/dev/null 2>&1 ||
+    on_path_outside_stand kitty ||
         [ -e /Applications/kitty.app ] || [ -e "$HOME/Applications/kitty.app" ]
 }
 
@@ -85,7 +107,7 @@ main() {
             ln -sf "$stand_kitten" "$STAND_BIN/kitten"
         fi
     elif [ ! -e "$STAND_BIN/kitten" ] && [ ! -L "$STAND_BIN/kitten" ] &&
-        ! command -v kitten >/dev/null 2>&1 && ! kitty_installed; then
+        ! on_path_outside_stand kitten && ! kitty_installed; then
         ln -s "$stand_kitten" "$STAND_BIN/kitten"
     else
         info "kitty or another kitten is installed, so kitten is left as it is (use: stand +kitten)"
