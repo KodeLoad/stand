@@ -160,6 +160,7 @@ desktop entries and its icon:
 ```sh
 sudo cp -a linux-package /opt/stand
 sudo ln -s /opt/stand/bin/stand /usr/local/bin/stand
+sudo mkdir -p /usr/local/share/applications /usr/local/share/icons/hicolor/128x128/apps
 sudo cp /opt/stand/share/applications/stand*.desktop /usr/local/share/applications/
 sudo cp /opt/stand/share/icons/hicolor/128x128/apps/stand.png /usr/local/share/icons/hicolor/128x128/apps/
 ```
