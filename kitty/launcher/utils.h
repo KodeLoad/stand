@@ -238,6 +238,32 @@ report_copy_failure(const char *path) {
     copy_config_failed = true;
 }
 
+// Moves src to dest, failing with EEXIST instead of replacing an existing dest.
+// Declared here rather than taken from the system headers, which hide them
+// when a file asks for strict POSIX (as cmdline.c does).
+#if defined(__APPLE__)
+extern int renamex_np(const char *, const char *, unsigned int);
+#ifndef RENAME_EXCL
+#define RENAME_EXCL 0x00000004
+#endif
+#elif defined(__linux__)
+#include <sys/syscall.h>
+extern long syscall(long, ...);
+#endif
+
+static int
+rename_noreplace(const char *src, const char *dest) {
+#if defined(__APPLE__)
+    return renamex_np(src, dest, RENAME_EXCL);
+#elif defined(__linux__) && defined(SYS_renameat2)
+    return (int)syscall(SYS_renameat2, AT_FDCWD, src, AT_FDCWD, dest, 1 /* RENAME_NOREPLACE */);
+#else
+    (void)src; (void)dest;
+    errno = ENOTSUP;
+    return -1;
+#endif
+}
+
 // The copy is written to a temporary file and only then published under its
 // final name, so an interrupted copy never leaves a truncated file behind.
 // Copies are always writable by the user, even when kitty's files are not
@@ -277,8 +303,9 @@ copy_config_file(const char *src, const char *dest, mode_t mode) {
     if (close(out) != 0 && ok) { report_copy_failure(dest); ok = false; }
     close(in);
     if (ok && link(tmp, dest) != 0 && errno != EEXIST) {
-        // Some filesystems do not support hard links
-        if (access(dest, F_OK) != 0 && rename(tmp, dest) != 0) report_copy_failure(dest);
+        // Some filesystems do not support hard links: move the file instead,
+        // in a way that also never replaces a file created in the meantime
+        if (rename_noreplace(tmp, dest) != 0 && errno != EEXIST) report_copy_failure(dest);
     }
     unlink(tmp);
 }
@@ -317,7 +344,13 @@ copy_config_entry(const char *src_dir, const char *dest_dir, const char *name, c
         copy_config_link(src_dir, root, link, t);
     } else if (S_ISDIR(st.st_mode)) {
         // The user can always write to and enter the copied folders
-        if (mkdir(t, ((st.st_mode & 07777) | S_IRWXU) & ~copy_config_umask) != 0 && errno != EEXIST) { report_copy_failure(t); return; }
+        if (mkdir(t, ((st.st_mode & 07777) | S_IRWXU) & ~copy_config_umask) != 0) {
+            if (errno != EEXIST) { report_copy_failure(t); return; }
+            // A folder already in stand's settings that is a link (or not a
+            // folder) may lead to another app's settings: never copy into it
+            struct stat dst;
+            if (lstat(t, &dst) != 0 || !S_ISDIR(dst.st_mode)) return;
+        }
         copy_config_tree(s, t, root, NULL);
     } else if (S_ISREG(st.st_mode)) {
         copy_config_file(s, t, st.st_mode);

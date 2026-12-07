@@ -450,6 +450,18 @@ def launcher_config_dir_stand(self):
     self.assertEqual(read(os.path.join(sdir, 'current-theme.conf')), 'from stand\n')
     self.assertEqual(stderr, '')
 
+    # a folder in stand's settings that links elsewhere is not copied into
+    home, kdir, sdir = case()
+    write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')
+    write(os.path.join(kdir, 'themes', 'a.conf'), 'foreground red\n')
+    other = os.path.join(home, 'other-app', 'themes')
+    os.makedirs(other)
+    os.makedirs(sdir)
+    os.symlink(other, os.path.join(sdir, 'themes'))
+    run(home)
+    self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 13\n')
+    self.assertEqual(os.listdir(other), [])
+
     # kitty folder is a symlink (dotfiles), with a symlink inside it
     home, kdir, sdir = case()
     dots = os.path.join(home, 'dotfiles', 'kitty')
