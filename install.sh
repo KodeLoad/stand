@@ -33,6 +33,11 @@ absolute() {
     esac
 }
 
+kitty_installed() {
+    command -v kitty >/dev/null 2>&1 ||
+        [ -e /Applications/kitty.app ] || [ -e "$HOME/Applications/kitty.app" ]
+}
+
 main() {
     STAND_DIR="$(absolute "${STAND_DIR:-$HOME/.local/share/stand}")"
     STAND_BIN="$(absolute "${STAND_BIN:-$HOME/.local/bin}")"
@@ -69,13 +74,18 @@ main() {
     # stand's kitten uses stand's settings folder, so only add it when kitty is
     # not installed, otherwise kitty would start using stand's kitten. Inside
     # stand, any kitten uses stand's settings, and stand +kitten always works.
-    # A kitten already in STAND_BIN is replaced only if it is stand's own link.
+    # A kitten already in STAND_BIN is replaced only if it is stand's own link,
+    # and stand's own link is removed if kitty was installed since.
     stand_kitten="$STAND_DIR/kitty/launcher/kitten"
     if [ -L "$STAND_BIN/kitten" ] && [ "$(readlink "$STAND_BIN/kitten")" = "$stand_kitten" ]; then
-        ln -sf "$stand_kitten" "$STAND_BIN/kitten"
+        if kitty_installed; then
+            rm -f "$STAND_BIN/kitten"
+            info "kitty is installed, so stand's kitten was removed from $STAND_BIN (use: stand +kitten)"
+        else
+            ln -sf "$stand_kitten" "$STAND_BIN/kitten"
+        fi
     elif [ ! -e "$STAND_BIN/kitten" ] && [ ! -L "$STAND_BIN/kitten" ] &&
-        ! command -v kitten >/dev/null 2>&1 && ! command -v kitty >/dev/null 2>&1 &&
-        [ ! -e /Applications/kitty.app ] && [ ! -e "$HOME/Applications/kitty.app" ]; then
+        ! command -v kitten >/dev/null 2>&1 && ! kitty_installed; then
         ln -s "$stand_kitten" "$STAND_BIN/kitten"
     else
         info "kitty or another kitten is installed, so kitten is left as it is (use: stand +kitten)"

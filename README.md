@@ -107,7 +107,8 @@ stand installs next to it without replacing anything:
   copies your kitty settings folder there, so it starts out looking like your
   kitty. After that the two are independent.
 - The installer adds `kitten` only when kitty isn't installed, so kitty keeps
-  its own. Inside stand windows, any `kitten` you run uses stand's settings,
+  its own. If you install kitty later, the next run of the installer removes
+  stand's `kitten` again. Inside stand windows, any `kitten` you run uses stand's settings,
   and `stand +kitten <name>` always runs stand's.
 - `--single-instance` and the quick access terminal keep stand and kitty
   separate: a stand launch never opens a window in a running kitty.
