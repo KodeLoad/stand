@@ -522,6 +522,19 @@ def launcher_config_dir_stand(self):
         self.assertIn('stand: could not copy', stderr)
         self.assertEqual(read(os.path.join(sdir, 'kitty.conf')), 'font_size 13\n')
 
+        # kitty.conf itself could not be copied: retried on the next launch
+        home, kdir, sdir = case()
+        conf = os.path.join(kdir, 'kitty.conf')
+        write(conf, 'font_size 13\n')
+        os.chmod(conf, 0)
+        _, stderr = run(home)
+        self.assertIn('stand: could not copy', stderr)
+        self.assertFalse(os.path.exists(os.path.join(sdir, 'kitty.conf')))
+        self.assertFalse(os.path.exists(os.path.join(sdir, '.migrated-from-kitty')))
+        os.chmod(conf, 0o644)
+        run(home)
+        self.assertEqual(read(conf.replace(kdir, sdir)), 'font_size 13\n')
+
     # KITTY_CONFIG_DIRECTORY wins and nothing is copied
     home, kdir, sdir = case()
     write(os.path.join(kdir, 'kitty.conf'), 'font_size 13\n')

@@ -338,9 +338,10 @@ copy_config_tree(const char *src, const char *dest, const char *root, const char
 }
 
 // Copies the kitty config dir into the stand config dir, once: a marker file
-// records that it was done (or attempted), so deleting kitty.conf later or a
-// failed copy does not cause it to be copied again. kitty.conf is copied last,
-// so if the copy is interrupted, the next launch finishes it.
+// records that it was done, so deleting kitty.conf later, or a file other than
+// kitty.conf that could not be copied, does not cause it to be copied again.
+// kitty.conf is copied last, and the marker is only written once it was
+// copied, so an interrupted or failed copy is finished on the next launch.
 static void
 migrate_kitty_config(const char *dest) {
     char kdir[PATH_MAX], real[PATH_MAX], path[PATH_MAX];
@@ -357,7 +358,14 @@ migrate_kitty_config(const char *dest) {
     mode_t hidden = 077 & ~src_st.st_mode;
     if ((dest_st.st_mode & hidden) && chmod(dest, dest_st.st_mode & 07777 & ~hidden) != 0) { report_copy_failure(dest); return; }
     copy_config_tree(real, dest, real, "kitty.conf");
+    // Without kitty.conf the copy is incomplete: leave out the marker, so the
+    // next launch tries again (files already copied are kept)
+    bool failed_before = copy_config_failed;
+    copy_config_failed = false;
     copy_config_entry(real, dest, "kitty.conf", real);
+    bool conf_failed = copy_config_failed;
+    copy_config_failed = failed_before || conf_failed;
+    if (conf_failed) return;
     int fd = open(path, O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
     if (fd > -1) close(fd);
 }
