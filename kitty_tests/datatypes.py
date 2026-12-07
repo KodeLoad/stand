@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from kitty.constants import is_macos, kitty_exe, read_kitty_resource
+from kitty.constants import brand_name, is_macos, kitty_exe, read_kitty_resource
 from kitty.fast_data_types import (
     Color,
     HistoryBuf,
@@ -841,18 +841,18 @@ class TestDataTypes(BaseTest):
                         raise AssertionError(f'kitty +testing-launcher-code failed with return code: {cp.returncode}')
                     # from-args overrides from-file because user args are appended after file args
                     self.assertIn('from-args', actual)
-                os.makedirs(tdir + '/good/kitty')
-                open(tdir + '/good/kitty/kitty.conf', 'w').close()
+                os.makedirs(f'{tdir}/good/{brand_name}')
+                open(f'{tdir}/good/{brand_name}/kitty.conf', 'w').close()
                 data = os.urandom(32879)
                 with open(tdir + '/f', 'wb') as f:
                     f.write(data)
                 self.ae(data, read_file(f.name))
                 for x in (
                     (f'KITTY_CONFIG_DIRECTORY={tdir}', f'{tdir}'),
-                    (f'XDG_CONFIG_HOME={tdir}/good', f'{tdir}/good/kitty'),
-                    (f'XDG_CONFIG_DIRS={tdir}:{tdir}/good', f'{tdir}/good/kitty'),
-                    (f'XDG_CONFIG_DIRS={tdir}:{tdir}/bad:{tdir}/f', f'{dot_config}/kitty'),
-                    (f'{dot_config}/kitty',),
+                    (f'XDG_CONFIG_HOME={tdir}/good', f'{tdir}/good/{brand_name}'),
+                    (f'XDG_CONFIG_DIRS={tdir}:{tdir}/good', f'{tdir}/good/{brand_name}'),
+                    (f'XDG_CONFIG_DIRS={tdir}:{tdir}/bad:{tdir}/f', f'{dot_config}/{brand_name}'),
+                    (f'{dot_config}/{brand_name}',),
                 ):
                     for k in saved:
                         os.environ.pop(k, None)

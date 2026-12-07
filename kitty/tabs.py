@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Concatenate, Deque, Literal, NamedTuple, 
 from .borders import Border, Borders
 from .child import Child, process_data_cache
 from .cli_stub import CLIOptions, SaveAsSessionOptions
-from .constants import appname, is_wayland
+from .constants import brand_name, is_wayland
 from .fast_data_types import (
     GLFW_MOUSE_BUTTON_LEFT,
     GLFW_MOUSE_BUTTON_MIDDLE,
@@ -612,7 +612,7 @@ class Tab:  # {{{
 
     def data_for_tab_bar(self, is_active: bool) -> TabBarData:
         t = self
-        title = t.name or t.title or appname
+        title = t.name or t.title or brand_name
         needs_attention = False
         has_activity_since_last_focus = False
         for w in t:
@@ -669,7 +669,7 @@ class Tab:  # {{{
     @property
     def title(self) -> str:
         w = self.active_window
-        return w.title if w else appname
+        return w.title if w else brand_name
 
     @property
     def effective_title(self) -> str:
@@ -2016,9 +2016,12 @@ class TabManager:  # {{{
             prefix = [] if is_first else ['', '', 'new_os_window']
             from .session import sanitize_for_session_line
 
-            if self.wm_class and self.wm_class != appname:
+            if self.wm_class and self.wm_class != brand_name:
                 prefix.append(f'os_window_class {sanitize_for_session_line(self.wm_class)}')
-            if self.wm_name and self.wm_name != appname:
+            # The name is left out only when class and name are both the
+            # default: when restored, a missing name is taken from --name
+            # before the class, so a saved non-default name must be written
+            if self.wm_name and (self.wm_name != brand_name or (self.wm_class or brand_name) != brand_name):
                 prefix.append(f'os_window_name {sanitize_for_session_line(self.wm_name)}')
             if ser_opts.os_window_geometry:
                 prefix.extend(self.serialize_geometry_as_session())

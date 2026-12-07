@@ -1,0 +1,189 @@
+# stand
+
+**S**ummon **T**erminal **A**gents, **N**ever **D**isconnect.
+
+stand is a fork of [kitty](https://github.com/kovidgoyal/kitty), the fast,
+feature-rich, cross-platform, GPU based terminal. It keeps your terminal
+sessions, including Claude Code conversations, across restarts and crashes.
+
+For general kitty usage, see [the kitty website](https://sw.kovidgoyal.net/kitty/).
+
+[![Build status](https://github.com/kovidgoyal/kitty/workflows/CI/badge.svg)](https://github.com/kovidgoyal/kitty/actions?query=workflow%3ACI)
+
+[Frequently Asked Questions](https://sw.kovidgoyal.net/kitty/faq/)
+
+To ask other questions about kitty usage, use either the [discussions on GitHub](https://github.com/kovidgoyal/kitty/discussions/) or the
+[Reddit community](https://www.reddit.com/r/KittyTerminal)
+
+## About this fork
+
+**stand** (Summon Terminal Agents, Never Disconnect) is the
+[KodeLoad](https://github.com/KodeLoad/stand) fork of
+[kitty](https://github.com/kovidgoyal/kitty). It is regularly synced with
+upstream and adds the following changes on top.
+
+### Restore the last session on startup
+
+Add this to `kitty.conf`:
+
+```
+restore_last_session yes
+```
+
+- Quitting stand, or closing its last OS window, asks whether to save the
+  session. A plain `stand` launch then restores it, including OS window
+  geometry.
+- The session is also saved in the background every
+  `restore_last_session_interval` seconds when something has changed, so it
+  survives crashes.
+- Only foreground programs listed in `restore_last_session_programs` (common
+  editors, pagers, system monitors, `ssh` and `claude` by default) are
+  restarted. Other windows come back as a shell in the same working directory,
+  so commands are never re-run unexpectedly.
+- Instances started with a command, `--session` or `startup_session` neither
+  restore nor overwrite the saved session.
+- `save_as_session` gains an `--allow-foreground-process` option.
+
+See [docs/sessions.rst](docs/sessions.rst) for the full details.
+
+### Resume Claude Code conversations
+
+Windows running [Claude Code](https://claude.com/claude-code) are saved as
+`claude --resume <session id>`, so after stand is closed or crashes the same
+conversations come back in the same tabs and splits. Session ids are read from
+`~/.claude/sessions` (or `$CLAUDE_CONFIG_DIR`). Only interactive sessions are
+resumed, and the original arguments, such as an initial prompt, are not run
+again.
+
+### Pick your icon
+
+stand comes with twelve icons. Choose one in `kitty.conf`:
+
+```
+app_icon star
+```
+
+| Name | Name | Name |
+| --- | --- | --- |
+| `manifestation` | `manga` | `minimal` (default) |
+| `arrow` | `brush` | `retro` |
+| `time-stop` | `ability` | `world` |
+| `chain` | `mask` | `star` |
+
+You can also give a path to your own image, for example `app_icon
+~/Pictures/my-icon.png`. A `kitty.app.png` (or `kitty.app.icns` on macOS) in
+the settings folder still overrides it. On macOS the Dock shows the new icon
+after stand restarts. The icons live in [logo/stand-icons](logo/stand-icons).
+
+### Kittens ported to Go
+
+The `resize_window`, `broadcast` and `remote_file` kittens are implemented in
+Go instead of Python.
+
+## Installation
+
+There are no pre-built binaries of this fork, so install it from source. You
+need git, a C compiler and [Go](https://go.dev/doc/install). On Linux you also
+need the X11 and DBUS development libraries.
+
+### Quick install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/KodeLoad/stand/master/install.sh | sh
+```
+
+This clones the source into `~/.local/share/stand`, builds it and links `stand`
+into `~/.local/bin`. Run the same command again to update. On macOS, put
+`STAND_MACOS_APP=1` before `sh` to also add `stand.app` to `~/Applications`.
+See the top of [install.sh](install.sh) for the other options.
+
+### Already have kitty?
+
+stand installs next to it without replacing anything:
+
+- You run it as `stand`; `kitty` stays your existing kitty.
+- On macOS it is a separate app, `stand.app`, with its own bundle ID.
+- Its settings live in `~/.config/stand`. The first time stand starts, it
+  copies your kitty settings folder there, so it starts out looking like your
+  kitty. After that the two are independent.
+- The installer adds `kitten` only when kitty isn't installed, so kitty keeps
+  its own. If you install kitty later, the next run of the installer removes
+  stand's `kitten` again. Inside stand windows, any `kitten` you run uses stand's settings,
+  and `stand +kitten <name>` always runs stand's.
+- `--single-instance` and the quick access terminal keep stand and kitty
+  separate: a stand launch never opens a window in a running kitty.
+
+### Manual install
+
+```sh
+git clone https://github.com/KodeLoad/stand.git && cd stand
+./dev.sh build
+```
+
+This downloads pre-built copies of kitty's main dependencies and builds stand
+against them. Run it with `kitty/launcher/stand`, and link it into your `PATH`
+so `stand` launches from anywhere:
+
+```sh
+ln -s "$PWD/kitty/launcher/stand" ~/.local/bin/
+```
+
+The build expects the source to stay where it was built. If you move the
+directory, run `make clean && ./dev.sh build`. Run `./dev.sh deps` now and
+then to pick up updated dependencies.
+
+### macOS app
+
+Packaging needs Python 3.12 or newer as `python3`; the source build above
+does not.
+
+```sh
+make app
+```
+
+This creates `kitty.app` in the repository root. It shows up as stand in the
+Dock and menus; rename it to `stand.app` and move it to `/Applications`. It is
+unsigned, so features such as notifications will not work unless you sign it
+yourself.
+
+### Linux package
+
+```sh
+make linux-package
+```
+
+This stages stand in `linux-package/`, including `bin/stand` and a
+`stand.desktop` entry. The staged tree also contains `bin/kitty`, `bin/kitten`
+and `lib/kitty`, so do not copy it over a prefix that has kitty in it, such as
+`/usr`. Give it a folder of its own and expose only the `stand` command, its
+desktop entries and its icon:
+
+```sh
+sudo cp -a linux-package /opt/stand
+sudo ln -s /opt/stand/bin/stand /usr/local/bin/stand
+sudo mkdir -p /usr/local/share/applications /usr/local/share/icons/hicolor/128x128/apps
+sudo cp /opt/stand/share/applications/stand*.desktop /usr/local/share/applications/
+sudo cp /opt/stand/share/icons/hicolor/128x128/apps/stand.png /usr/local/share/icons/hicolor/128x128/apps/
+```
+
+### Updating
+
+```sh
+git pull && ./dev.sh build
+```
+
+See [docs/build.rst](docs/build.rst) for more build options.
+
+## Development
+
+```sh
+./dev.sh build --debug
+./test.py
+```
+
+<details>
+<summary>Packaging status in various repositories</summary>
+
+[![Packaging status](https://repology.org/badge/vertical-allrepos/kitty-terminal.svg?columns=3&header=kitty)](https://repology.org/project/kitty-terminal/versions)
+
+</details>

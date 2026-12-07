@@ -32,6 +32,8 @@ from .constants import (
     runtime_dir,
     shell_path,
     ssh_control_master_template,
+    stand_icon_names,
+    stand_icons_dir,
 )
 from .fast_data_types import (
     WINDOW_FULLSCREEN,
@@ -1213,10 +1215,10 @@ def safe_mtime(path: str) -> float | None:
 
 @run_once
 def get_custom_window_icon() -> tuple[float, str] | tuple[None, None]:
-    if config_dir_files_ignored():
-        return None, None
-    filenames = ['kitty.app.png']
-    if is_macos:
+    # With --config=NONE the icon files in the config dir are ignored, but
+    # app_icon (set with --override, or the default) still applies
+    filenames = [] if config_dir_files_ignored() else ['kitty.app.png']
+    if is_macos and filenames:
         # On macOS, prefer icns to png.
         filenames.insert(0, 'kitty.app.icns')
     for name in filenames:
@@ -1224,7 +1226,58 @@ def get_custom_window_icon() -> tuple[float, str] | tuple[None, None]:
         custom_icon_mtime = safe_mtime(custom_icon_path)
         if custom_icon_mtime is not None:
             return custom_icon_mtime, custom_icon_path
+    try:
+        app_icon = get_options().app_icon
+    except RuntimeError:  # options not loaded yet
+        app_icon = 'minimal'
+    icon_path = resolve_app_icon(app_icon)
+    if icon_path is None:
+        log_error(f'stand: unknown app_icon {app_icon}, using default')
+        icon_path = resolve_app_icon('minimal')
+    if icon_path is not None and (icon_mtime := safe_mtime(icon_path)) is not None:
+        return icon_mtime, icon_path
     return None, None
+
+
+def _applied_app_icon_record(bundle_path: str) -> str:
+    return os.path.join(bundle_path, '.stand-app-icon')
+
+
+def macos_app_bundle(exe_dir: str) -> str | None:
+    # The .app bundle stand runs from, or None when not run from a bundle,
+    # such as a source build run from kitty/launcher
+    if exe_dir.endswith('/Contents/MacOS'):
+        bundle = os.path.dirname(os.path.dirname(exe_dir))
+        if bundle.endswith('.app'):
+            return bundle
+    return None
+
+
+def app_icon_needs_update(bundle_path: str, icon_path: str, icon_mtime: float, is_default: bool) -> bool:
+    # True unless this exact icon file, unchanged, was the last one applied to
+    # the bundle. The default icon is the bundle's own, so it needs applying
+    # only to undo an earlier custom icon.
+    try:
+        with open(_applied_app_icon_record(bundle_path)) as f:
+            applied_path, _, applied_mtime = f.read().rpartition('\n')
+    except OSError:
+        return not is_default
+    return applied_path != icon_path or applied_mtime != repr(icon_mtime)
+
+
+def record_app_icon(bundle_path: str, icon_path: str, icon_mtime: float) -> None:
+    with open(_applied_app_icon_record(bundle_path), 'w') as f:
+        f.write(f'{icon_path}\n{icon_mtime!r}')
+
+
+def resolve_app_icon(value: str) -> str | None:
+    # The path to the image for the app_icon option: a built-in icon name, or a
+    # path to an image, relative paths being relative to the config dir.
+    if value in stand_icon_names:
+        path = os.path.join(stand_icons_dir, f'{value}.png')
+    else:
+        path = os.path.join(config_dir, os.path.expanduser(value))
+    return path if os.path.isfile(path) else None
 
 
 def key_val_matcher(items: Iterable[tuple[str, str]], key_pat: 're.Pattern[str]', val_pat: Optional['re.Pattern[str]']) -> bool:

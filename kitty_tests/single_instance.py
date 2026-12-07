@@ -1,12 +1,13 @@
 #!/usr/bin/env python
 # License: GPL v3 Copyright: 2026, Kovid Goyal <kovid at kovidgoyal.net>
 
+import fcntl
 import json
 import os
 import socket
 import subprocess
 import sys
-from contextlib import closing
+from contextlib import ExitStack, closing, suppress
 
 from kitty.constants import kitty_exe
 
@@ -16,13 +17,26 @@ from .base import BaseTest
 class TestSingleInstance(BaseTest):
     def test_single_instance_client(self):
         # Test that a client can talk to a single instance socket belonging to
-        # the same user. The abstract socket namespace used below exists only
-        # on Linux.
-        if not sys.platform.startswith('linux'):
-            self.skipTest('Abstract UNIX sockets are only available on Linux')
+        # the same user. Linux uses the abstract socket namespace, macOS a
+        # socket file in the per-user cache dir guarded by a lock file. The
+        # socket is named after stand, so stand never talks to a running kitty.
         group = f'test-{os.getpid()}'
-        with closing(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)) as server:
-            server.bind('\0' + f'kitty-ipc-{os.geteuid()}-{group}')
+        name = f'stand-ipc-{os.geteuid()}-{group}'
+        with closing(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)) as server, ExitStack() as stack:
+            if sys.platform.startswith('linux'):
+                server.bind('\0' + name)
+            elif sys.platform == 'darwin':
+                path = os.path.join(subprocess.check_output(['getconf', 'DARWIN_USER_CACHE_DIR']).decode().strip(), name)
+                lock = os.open(f'{path}.lock', os.O_CREAT | os.O_WRONLY, 0o600)
+                stack.callback(os.close, lock)
+                stack.callback(os.unlink, f'{path}.lock')
+                fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with suppress(FileNotFoundError):
+                    os.unlink(path)
+                server.bind(path)
+                stack.callback(os.unlink, path)
+            else:
+                self.skipTest('Only Linux and macOS are tested')
             server.listen()
             env = os.environ.copy()
             env['KITTY_SINGLE_INSTANCE_TEST'] = 'xyz'

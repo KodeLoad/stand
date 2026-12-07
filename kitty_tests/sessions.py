@@ -75,6 +75,27 @@ class TestSessions(BaseTest):
         self.ae(serialize(3, [], tab, tab), tab + ['', '', 'new_os_window'] + tab)
         self.ae(serialize(1, tab, []), tab)
 
+    def test_save_as_session_os_window_class_and_name(self) -> None:
+        # The name is saved unless both class and name are the default, so
+        # that a --name given when restoring does not replace a saved name
+        from kitty.constants import brand_name
+        from kitty.session import default_save_as_session_opts
+        from kitty.tabs import TabManager
+
+        def serialize(wm_class: str, wm_name: str) -> list[str]:
+            tab = SimpleNamespace(serialize_state_as_session=lambda *a: ['launch'])
+            tm = SimpleNamespace(
+                tabs=[tab], active_tab=tab, os_window_docks=(), wm_class=wm_class, wm_name=wm_name,
+                serialize_geometry_as_session=lambda: [],
+            )
+            lines = TabManager.serialize_state_as_session(cast(TabManager, tm), '', None, default_save_as_session_opts(), is_first=True)
+            return [x for x in lines if x.startswith('os_window_')]
+
+        self.ae(serialize(brand_name, brand_name), [])
+        self.ae(serialize(brand_name, 'x'), ['os_window_name x'])
+        self.ae(serialize('custom', 'custom'), ['os_window_class custom', 'os_window_name custom'])
+        self.ae(serialize('custom', brand_name), ['os_window_class custom', f'os_window_name {brand_name}'])
+
     def test_save_as_session_focus_tab(self) -> None:
         from kitty.tabs import index_of_tab_to_focus_in_session as f
 

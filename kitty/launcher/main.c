@@ -426,9 +426,9 @@ handle_fast_commandline(CLISpec *cli_spec, const char *instance_group_prefix, in
     if (get_bool_cli_val(cli_spec, "help")) return;
     if (get_bool_cli_val(cli_spec, "version")) {
         if (isatty(STDOUT_FILENO)) {
-            printf("\x1b[3mkitty\x1b[23m \x1b[32m%s\x1b[39m created by \x1b[1;34mKovid Goyal\x1b[22;39m\n", KITTY_VERSION);
+            printf("\x1b[3m" BRAND_NAME "\x1b[23m \x1b[32m%s\x1b[39m (based on kitty)\n", KITTY_VERSION);
         } else {
-            printf("kitty %s created by Kovid Goyal\n", KITTY_VERSION);
+            printf(BRAND_NAME " %s (based on kitty)\n", KITTY_VERSION);
         }
         exit(0);
     }

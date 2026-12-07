@@ -6,7 +6,7 @@ import sys
 from typing import Any
 
 from kitty.conf.types import Definition
-from kitty.constants import appname
+from kitty.constants import brand_name
 from kitty.simple_cli_definitions import CONFIG_HELP, CompletionSpec
 from kitty.typing_compat import BossType
 
@@ -348,7 +348,7 @@ Path to a file to which to write the process ID (PID) of this process to.
 --clear-cache
 type=bool-set
 Clear the caches used by this kitten.
-""".format(config_help=CONFIG_HELP.format(conf_name='choose-files', appname=appname)).format
+""".format(config_help=CONFIG_HELP.format(conf_name='choose-files', appname=brand_name)).format
 
 
 help_text = """\

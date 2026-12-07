@@ -305,6 +305,18 @@ class LaunchWrapperTest(BaseTest):
         c.child_fd = None
         return c, spawned['exe'], spawned['argv']
 
+    def test_children_use_stand_config_dir(self):
+        # Programs run in stand, such as kitten, use stand's settings folder
+        from kitty.constants import config_dir
+
+        c = self._fork()[0]
+        self.assertEqual(c.final_env['KITTY_CONFIG_DIRECTORY'], config_dir)
+        c = self._fork(env={'KITTY_CONFIG_DIRECTORY': '/custom'})[0]
+        self.assertEqual(c.final_env['KITTY_CONFIG_DIRECTORY'], '/custom')
+        # an empty value counts as unset, as it does in the launcher
+        c = self._fork(env={'KITTY_CONFIG_DIRECTORY': ''})[0]
+        self.assertEqual(c.final_env['KITTY_CONFIG_DIRECTORY'], config_dir)
+
     def _recording(self, ans):
         def func(ctx):
             self.contexts.append(ctx)

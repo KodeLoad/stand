@@ -21,6 +21,7 @@ class Version(NamedTuple):
 
 
 appname: str = 'kitty'
+brand_name: str = 'stand'
 kitty_face = '🐱'
 version: Version = Version(0, 51, 1)
 str_version: str = '.'.join(map(str, version))
@@ -148,10 +149,10 @@ def cache_dir() -> str:
     if 'KITTY_CACHE_DIRECTORY' in os.environ:
         candidate = os.path.abspath(os.environ['KITTY_CACHE_DIRECTORY'])
     elif is_macos:
-        candidate = os.path.join(os.path.expanduser('~/Library/Caches'), appname)
+        candidate = os.path.join(os.path.expanduser('~/Library/Caches'), brand_name)
     else:
         candidate = os.environ.get('XDG_CACHE_HOME', '~/.cache')
-        candidate = os.path.join(os.path.expanduser(candidate), appname)
+        candidate = os.path.join(os.path.expanduser(candidate), brand_name)
     os.makedirs(candidate, exist_ok=True)
     return candidate
 
@@ -188,6 +189,8 @@ def wakeup_io_loop() -> None:
 
 terminfo_dir = os.path.join(kitty_base_dir, 'terminfo')
 logo_png_file = os.path.join(kitty_base_dir, 'logo', 'kitty.png')
+stand_icons_dir = os.path.join(kitty_base_dir, 'logo', 'stand-icons')
+stand_icon_names = ('manifestation', 'manga', 'minimal', 'arrow', 'brush', 'retro', 'time-stop', 'ability', 'world', 'chain', 'mask', 'star')
 beam_cursor_data_file = os.path.join(kitty_base_dir, 'logo', 'beam-cursor.png')
 shell_integration_dir = os.path.join(kitty_base_dir, 'shell-integration')
 fonts_dir = os.path.join(kitty_base_dir, 'fonts')

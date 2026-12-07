@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, DefaultDict, NamedTuple, Optional, TypedD
 
 import kitty.fast_data_types as fast_data_types
 
-from .constants import handled_signals, is_freebsd, is_macos, kitten_exe, kitty_base_dir, shell_path, terminfo_dir
+from .constants import config_dir, handled_signals, is_freebsd, is_macos, kitten_exe, kitty_base_dir, shell_path, terminfo_dir
 from .types import run_once
 from .utils import cmdline_for_hold, is_same_executable, log_error, resolved_shell, which
 
@@ -565,6 +565,10 @@ class Child:
         elif opts.terminfo_type == 'direct':
             env['TERMINFO'] = base64_terminfo_data()
         env['KITTY_INSTALLATION_DIR'] = kitty_base_dir
+        # So that kitten, even one from an installed kitty, uses stand's settings
+        # (an empty value counts as unset, as it does in the launcher)
+        if not env.get('KITTY_CONFIG_DIRECTORY'):
+            env['KITTY_CONFIG_DIRECTORY'] = config_dir
         path: str | None = env.get('PATH', DELETE_ENV_VAR)
         if self.hold and (not path or path is DELETE_ENV_VAR):
             # The hold kitten looks up the program in Go, which does not search

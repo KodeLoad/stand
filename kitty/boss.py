@@ -45,7 +45,7 @@ from .conf.utils import BadLine, KeyAction, to_cmdline
 from .config import common_opts_as_dict, prepare_config_file_for_editing, store_effective_config
 from .constants import (
     RC_ENCRYPTION_PROTOCOL_VERSION,
-    appname,
+    brand_name,
     cache_dir,
     clear_handled_signals,
     config_dir,
@@ -523,7 +523,7 @@ class Boss:
     ) -> int:
         if os_window_id is None:
             size_data = get_os_window_sizing_data(opts_for_size or get_options(), startup_session)
-            wclass = wclass or getattr(startup_session, 'os_window_class', None) or self.args.cls or appname
+            wclass = wclass or getattr(startup_session, 'os_window_class', None) or self.args.cls or brand_name
             wname = wname or getattr(startup_session, 'os_window_name', None) or self.args.name or wclass
             wtitle = override_title or getattr(startup_session, 'os_window_title', None) or self.args.title
             window_state = window_state or getattr(startup_session, 'os_window_state', None)
@@ -534,7 +534,7 @@ class Boss:
                 os_window_id = create_os_window(
                     initial_window_size_func(size_data, self.cached_values),
                     pre_show_callback,
-                    wtitle or appname,
+                    wtitle or brand_name,
                     wname,
                     wclass,
                     wstate,
@@ -543,8 +543,8 @@ class Boss:
                     y=y,
                 )
         else:
-            wname = self.args.name or self.args.cls or appname
-            wclass = self.args.cls or appname
+            wname = self.args.name or self.args.cls or brand_name
+            wclass = self.args.cls or brand_name
         tm = TabManager(os_window_id, self.args, wclass, wname, startup_session)
         if not self.os_window_map and self.last_session_saver is not None:
             # A fresh OS window after all were closed (macOS keeps running) starts a new session to remember
@@ -552,13 +552,13 @@ class Boss:
         self.os_window_map[os_window_id] = tm
         return os_window_id
 
-    def add_os_panel(self, cfg: LayerShellConfig, wclass: str | None = appname, wname: str | None = appname) -> int:
+    def add_os_panel(self, cfg: LayerShellConfig, wclass: str | None = brand_name, wname: str | None = brand_name) -> int:
         if not is_layer_shell_supported():
             raise RuntimeError('Creating desktop panels is not supported on this platform')
-        wclass = wclass or appname
-        wname = wname or appname
+        wclass = wclass or brand_name
+        wname = wname or brand_name
         size_data = get_os_window_sizing_data(get_options(), None)
-        os_window_id = create_os_window(initial_window_size_func(size_data, {}), lambda *a: None, appname, wname, wclass, None, layer_shell_config=cfg)
+        os_window_id = create_os_window(initial_window_size_func(size_data, {}), lambda *a: None, brand_name, wname, wclass, None, layer_shell_config=cfg)
         tm = TabManager(os_window_id, self.args, wclass, wname, None)
         self.os_window_map[os_window_id] = tm
         return os_window_id
