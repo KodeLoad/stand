@@ -21,7 +21,7 @@
 - Default OS window class (WM_CLASS / Wayland app id): `stand`.
 - Linux desktop files: `stand.desktop` (`Name=stand`, `Exec=stand`, `TryExec=stand`, `Icon=stand`, `StartupWMClass=stand`) and `stand-open.desktop`.
 - The on-disk bundle directory stays `kitty.app` (code in `kitty/cocoa_window.m:1222` and `kitty/constants.py:314` looks for that path). Users see `stand` via `CFBundleName`, and `install.sh` links it into `~/Applications` as `stand.app`. *(Refines the spec's "built as stand.app": same user-visible result, no edits to path-sniffing code.)*
-- Migration runs only when the stand settings folder does not exist yet and no `KITTY_CONFIG_DIRECTORY` is set. *(Refines the spec's "has no kitty.conf": deleting `kitty.conf` later must not re-copy.)*
+- Migration runs when the stand settings folder has no `kitty.conf` and no `.migrated-from-kitty` marker, and no `KITTY_CONFIG_DIRECTORY` is set. A `stand` folder that already exists (e.g. created by a kitten) still gets the copy; files already in it are kept. The marker is written after the copy, so deleting `kitty.conf` later does not re-copy. *(Updated to match the final behavior.)*
 
 ## Review Focus
 
@@ -49,7 +49,7 @@
   - `$XDG_CONFIG_HOME/kitty/kitty.conf` (`font_size 13`) plus `themes/a.conf` → `stand/kitty.conf` and `stand/themes/a.conf` exist with the same content; `kitty/` is unchanged.
   - `$XDG_CONFIG_HOME/kitty` is a symlink to `dotfiles/kitty` containing `kitty.conf`, and that folder holds a symlink `extra.conf -> ../shared.conf` → `stand/kitty.conf` is a regular file with the content; `stand/extra.conf` is a symlink with target `../shared.conf`.
   - a FIFO in `kitty/` → skipped, other files copied.
-  - `stand/` already exists without `kitty.conf` → nothing copied.
+  - `stand/` already exists without `kitty.conf` → kitty settings are copied in; files already there are kept.
   - second launch after deleting `stand/kitty.conf` → nothing re-copied.
   - an unreadable `kitty/secret.conf` (mode 000; skip the case when running as root) → exit code 0, `config_dir` is the stand folder, stderr contains `stand: could not copy`.
   - `KITTY_CONFIG_DIRECTORY=<tmp>/custom` → `config_dir == <tmp>/custom`, and neither `stand/` nor a copy exists.
