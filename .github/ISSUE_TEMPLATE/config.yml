@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions about stand
+    url: https://github.com/KodeLoad/stand/discussions
+    about: Ask and answer questions in Discussions.
+  - name: kitty documentation
+    url: https://sw.kovidgoyal.net/kitty/
+    about: stand is built on kitty, so kitty's documentation covers configuration, kittens and more.
