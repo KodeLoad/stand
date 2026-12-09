@@ -1,26 +1,38 @@
+<p align="center"><img src="logo/stand.png" alt="stand icon" width="120"></p>
+
 # stand
 
 **S**ummon **T**erminal **A**gents, **N**ever **D**isconnect.
 
-stand is a fork of [kitty](https://github.com/kovidgoyal/kitty), the fast,
-feature-rich, cross-platform, GPU based terminal. It keeps your terminal
-sessions, including Claude Code conversations, across restarts and crashes.
+stand is a terminal that keeps your sessions, including Claude Code
+conversations, across restarts and crashes. It is a fork of
+[kitty](https://github.com/kovidgoyal/kitty), the fast, feature-rich,
+GPU-based terminal, and installs next to kitty without replacing it.
 
-For general kitty usage, see [the kitty website](https://sw.kovidgoyal.net/kitty/).
+- **Picks up where you left off:** with `restore_last_session yes`, windows,
+  tabs, splits and working directories come back when stand starts again.
+- **Resumes Claude Code:** conversations reopen in the same tabs and splits.
+- **Its own app:** run it as `stand`, with its own settings folder, icon and
+  macOS app. Your kitty setup stays as it is.
 
-[![Build status](https://github.com/kovidgoyal/kitty/workflows/CI/badge.svg)](https://github.com/kovidgoyal/kitty/actions?query=workflow%3ACI)
+```sh
+curl -fsSL https://raw.githubusercontent.com/KodeLoad/stand/master/install.sh | sh
+```
 
-[Frequently Asked Questions](https://sw.kovidgoyal.net/kitty/faq/)
+See [Installation](#installation) for what this does, and the other ways to
+install stand.
 
-To ask other questions about kitty usage, use either the [discussions on GitHub](https://github.com/kovidgoyal/kitty/discussions/) or the
-[Reddit community](https://www.reddit.com/r/KittyTerminal)
+stand is regularly synced with upstream kitty, so
+[kitty's documentation](https://sw.kovidgoyal.net/kitty/) covers everything
+else, from configuration to kittens. Report stand bugs in
+[Issues](https://github.com/KodeLoad/stand/issues) and ask questions in
+[Discussions](https://github.com/KodeLoad/stand/discussions). If something
+also happens in kitty itself, report it
+[to kitty](https://github.com/kovidgoyal/kitty/issues) instead. stand is built
+on Kovid Goyal's work on kitty: if you find it useful, consider
+[supporting kitty](https://sw.kovidgoyal.net/kitty/support.html).
 
-## About this fork
-
-**stand** (Summon Terminal Agents, Never Disconnect) is the
-[KodeLoad](https://github.com/KodeLoad/stand) fork of
-[kitty](https://github.com/kovidgoyal/kitty). It is regularly synced with
-upstream and adds the following changes on top.
+## What stand adds to kitty
 
 ### Restore the last session on startup
 
@@ -63,12 +75,26 @@ stand comes with twelve icons. Choose one in `kitty.conf`:
 app_icon star
 ```
 
-| Name | Name | Name |
-| --- | --- | --- |
-| `manifestation` | `manga` | `minimal` (default) |
-| `arrow` | `brush` | `retro` |
-| `time-stop` | `ability` | `world` |
-| `chain` | `mask` | `star` |
+<table>
+  <tr>
+    <td align="center"><img src="logo/stand-icons/manifestation.png" alt="manifestation icon" width="96"><br><code>manifestation</code></td>
+    <td align="center"><img src="logo/stand-icons/manga.png" alt="manga icon" width="96"><br><code>manga</code></td>
+    <td align="center"><img src="logo/stand-icons/minimal.png" alt="minimal icon" width="96"><br><code>minimal</code> (default)</td>
+    <td align="center"><img src="logo/stand-icons/arrow.png" alt="arrow icon" width="96"><br><code>arrow</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="logo/stand-icons/brush.png" alt="brush icon" width="96"><br><code>brush</code></td>
+    <td align="center"><img src="logo/stand-icons/retro.png" alt="retro icon" width="96"><br><code>retro</code></td>
+    <td align="center"><img src="logo/stand-icons/time-stop.png" alt="time-stop icon" width="96"><br><code>time-stop</code></td>
+    <td align="center"><img src="logo/stand-icons/ability.png" alt="ability icon" width="96"><br><code>ability</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="logo/stand-icons/world.png" alt="world icon" width="96"><br><code>world</code></td>
+    <td align="center"><img src="logo/stand-icons/chain.png" alt="chain icon" width="96"><br><code>chain</code></td>
+    <td align="center"><img src="logo/stand-icons/mask.png" alt="mask icon" width="96"><br><code>mask</code></td>
+    <td align="center"><img src="logo/stand-icons/star.png" alt="star icon" width="96"><br><code>star</code></td>
+  </tr>
+</table>
 
 You can also give a path to your own image, for example `app_icon
 ~/Pictures/my-icon.png`. A `kitty.app.png` (or `kitty.app.icns` on macOS) in
@@ -180,10 +206,3 @@ See [docs/build.rst](docs/build.rst) for more build options.
 ./dev.sh build --debug
 ./test.py
 ```
-
-<details>
-<summary>Packaging status in various repositories</summary>
-
-[![Packaging status](https://repology.org/badge/vertical-allrepos/kitty-terminal.svg?columns=3&header=kitty)](https://repology.org/project/kitty-terminal/versions)
-
-</details>

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Create a bug report
+about: Report a problem with stand
 title: ''
 labels: bug
 assignees: ''
@@ -22,11 +22,17 @@ If applicable, add screenshots to help explain your problem.
 
 **Environment details**
 ```
-Press Ctrl+Shift+F6 (cmd+option+comma on macOS) in kitty, to copy debug output about kitty and its
-configuration to the clipboard and paste it here.
+Press Ctrl+Shift+F6 (cmd+option+comma on macOS) in stand to copy debug output
+about stand and its configuration to the clipboard, and paste it here.
 
-On older versions of kitty, run kitty --debug-config instead
+Also say how you installed stand (install.sh, manual build, macOS app or
+Linux package) and whether kitty is installed too.
 ```
 
 **Additional context**
-Try to reproduce the problem with `kitty --config NONE` if you cannot then post a minimal kitty.conf that reproduces the problem. If the problem involves interaction with some other terminal program post a minimal config for that program to reproduce the problem as well.
+Try to reproduce the problem with `stand --config NONE`. If you cannot, post a
+minimal `kitty.conf` from `~/.config/stand` that reproduces it. If the problem
+involves another terminal program, post a minimal config for that program too.
+
+If the problem also happens in [kitty](https://github.com/kovidgoyal/kitty)
+itself, please report it to kitty instead.
