@@ -75,12 +75,26 @@ stand comes with twelve icons. Choose one in `kitty.conf`:
 app_icon star
 ```
 
-| Name | Name | Name |
-| --- | --- | --- |
-| `manifestation` | `manga` | `minimal` (default) |
-| `arrow` | `brush` | `retro` |
-| `time-stop` | `ability` | `world` |
-| `chain` | `mask` | `star` |
+<table>
+  <tr>
+    <td align="center"><img src="logo/stand-icons/manifestation.png" alt="manifestation icon" width="96"><br><code>manifestation</code></td>
+    <td align="center"><img src="logo/stand-icons/manga.png" alt="manga icon" width="96"><br><code>manga</code></td>
+    <td align="center"><img src="logo/stand-icons/minimal.png" alt="minimal icon" width="96"><br><code>minimal</code> (default)</td>
+    <td align="center"><img src="logo/stand-icons/arrow.png" alt="arrow icon" width="96"><br><code>arrow</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="logo/stand-icons/brush.png" alt="brush icon" width="96"><br><code>brush</code></td>
+    <td align="center"><img src="logo/stand-icons/retro.png" alt="retro icon" width="96"><br><code>retro</code></td>
+    <td align="center"><img src="logo/stand-icons/time-stop.png" alt="time-stop icon" width="96"><br><code>time-stop</code></td>
+    <td align="center"><img src="logo/stand-icons/ability.png" alt="ability icon" width="96"><br><code>ability</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="logo/stand-icons/world.png" alt="world icon" width="96"><br><code>world</code></td>
+    <td align="center"><img src="logo/stand-icons/chain.png" alt="chain icon" width="96"><br><code>chain</code></td>
+    <td align="center"><img src="logo/stand-icons/mask.png" alt="mask icon" width="96"><br><code>mask</code></td>
+    <td align="center"><img src="logo/stand-icons/star.png" alt="star icon" width="96"><br><code>star</code></td>
+  </tr>
+</table>
 
 You can also give a path to your own image, for example `app_icon
 ~/Pictures/my-icon.png`. A `kitty.app.png` (or `kitty.app.icns` on macOS) in
