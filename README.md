@@ -1,26 +1,38 @@
+<p align="center"><img src="logo/stand.png" alt="stand icon" width="120"></p>
+
 # stand
 
 **S**ummon **T**erminal **A**gents, **N**ever **D**isconnect.
 
-stand is a fork of [kitty](https://github.com/kovidgoyal/kitty), the fast,
-feature-rich, cross-platform, GPU based terminal. It keeps your terminal
-sessions, including Claude Code conversations, across restarts and crashes.
+stand is a terminal that keeps your sessions, including Claude Code
+conversations, across restarts and crashes. It is a fork of
+[kitty](https://github.com/kovidgoyal/kitty), the fast, feature-rich,
+GPU-based terminal, and installs next to kitty without replacing it.
 
-For general kitty usage, see [the kitty website](https://sw.kovidgoyal.net/kitty/).
+- **Picks up where you left off:** with `restore_last_session yes`, windows,
+  tabs, splits and working directories come back when stand starts again.
+- **Resumes Claude Code:** conversations reopen in the same tabs and splits.
+- **Its own app:** run it as `stand`, with its own settings folder, icon and
+  macOS app. Your kitty setup stays as it is.
 
-[![Build status](https://github.com/kovidgoyal/kitty/workflows/CI/badge.svg)](https://github.com/kovidgoyal/kitty/actions?query=workflow%3ACI)
+```sh
+curl -fsSL https://raw.githubusercontent.com/KodeLoad/stand/master/install.sh | sh
+```
 
-[Frequently Asked Questions](https://sw.kovidgoyal.net/kitty/faq/)
+See [Installation](#installation) for what this does, and the other ways to
+install stand.
 
-To ask other questions about kitty usage, use either the [discussions on GitHub](https://github.com/kovidgoyal/kitty/discussions/) or the
-[Reddit community](https://www.reddit.com/r/KittyTerminal)
+stand is regularly synced with upstream kitty, so
+[kitty's documentation](https://sw.kovidgoyal.net/kitty/) covers everything
+else, from configuration to kittens. Report stand bugs in
+[Issues](https://github.com/KodeLoad/stand/issues) and ask questions in
+[Discussions](https://github.com/KodeLoad/stand/discussions). If something
+also happens in kitty itself, report it
+[to kitty](https://github.com/kovidgoyal/kitty/issues) instead. stand is built
+on Kovid Goyal's work on kitty: if you find it useful, consider
+[supporting kitty](https://sw.kovidgoyal.net/kitty/support.html).
 
-## About this fork
-
-**stand** (Summon Terminal Agents, Never Disconnect) is the
-[KodeLoad](https://github.com/KodeLoad/stand) fork of
-[kitty](https://github.com/kovidgoyal/kitty). It is regularly synced with
-upstream and adds the following changes on top.
+## What stand adds to kitty
 
 ### Restore the last session on startup
 
@@ -180,10 +192,3 @@ See [docs/build.rst](docs/build.rst) for more build options.
 ./dev.sh build --debug
 ./test.py
 ```
-
-<details>
-<summary>Packaging status in various repositories</summary>
-
-[![Packaging status](https://repology.org/badge/vertical-allrepos/kitty-terminal.svg?columns=3&header=kitty)](https://repology.org/project/kitty-terminal/versions)
-
-</details>
