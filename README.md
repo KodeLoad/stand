@@ -12,8 +12,8 @@ GPU-based terminal, and installs next to kitty without replacing it.
 - **Picks up where you left off:** with `restore_last_session yes`, windows,
   tabs, splits and working directories come back when stand starts again.
 - **Resumes Claude Code:** conversations reopen in the same tabs and splits.
-- **Its own app:** run it as `stand`, with its own settings folder, icon and
-  macOS app. Your kitty setup stays as it is.
+- **Its own app:** run it as `stand`, with its own icon and macOS app, and by
+  default its own settings folder. Your kitty setup stays as it is.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/KodeLoad/stand/master/install.sh | sh
@@ -129,9 +129,11 @@ stand installs next to it without replacing anything:
 
 - You run it as `stand`; `kitty` stays your existing kitty.
 - On macOS it is a separate app, `stand.app`, with its own bundle ID.
-- Its settings live in `~/.config/stand`. The first time stand starts, it
-  copies your kitty settings folder there, so it starts out looking like your
-  kitty. After that the two are independent.
+- Its settings live in `~/.config/stand` by default. The first time stand
+  starts, it copies your kitty settings folder there, so it starts out looking
+  like your kitty. After that the two are independent. The exception is
+  `KITTY_CONFIG_DIRECTORY`: stand uses it too, so if it points to kitty's
+  settings folder, stand shares kitty's settings and changes affect both.
 - The installer adds `kitten` only when kitty isn't installed, so kitty keeps
   its own. If you install kitty later, the next run of the installer removes
   stand's `kitten` again. Inside stand windows, any `kitten` you run uses stand's settings,

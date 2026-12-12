@@ -31,7 +31,9 @@ Linux package) and whether kitty is installed too.
 
 **Additional context**
 Try to reproduce the problem with `stand --config NONE`. If you cannot, post a
-minimal `kitty.conf` from `~/.config/stand` that reproduces it. If the problem
+minimal `kitty.conf` that reproduces it. Use the file listed under "Loaded
+config files" in the debug output above: it is usually in `~/.config/stand`,
+but `KITTY_CONFIG_DIRECTORY` or `XDG_CONFIG_HOME` can move it. If the problem
 involves another terminal program, post a minimal config for that program too.
 
 If the problem also happens in [kitty](https://github.com/kovidgoyal/kitty)
