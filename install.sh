@@ -113,6 +113,13 @@ write_desktop_entry() {
     mv "$1.installing" "$1"
 }
 
+# Remove the desktop entry $1 if the installer wrote it
+remove_own_desktop_entry() {
+    if [ -f "$1" ] && [ ! -L "$1" ] && grep -q '^X-Stand-Installer=true$' "$1"; then
+        rm -f "$1"
+    fi
+}
+
 # On Linux, add stand to the applications menu, with the same entries as
 # stand's Linux package (setup.py, create_linux_bundle_gunk) but with full
 # paths, since ~/.local/bin is often not on PATH for the desktop session.
@@ -120,9 +127,12 @@ install_linux_desktop_entries() {
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     exe="$STAND_DIR/kitty/launcher/stand"
     # The Desktop Entry spec does not allow "=" in the program path of Exec,
-    # even quoted
+    # even quoted. Entries from an earlier install elsewhere are removed, so the
+    # menu does not keep starting that one.
     case "$exe" in
         *=*)
+            remove_own_desktop_entry "$apps/stand.desktop"
+            remove_own_desktop_entry "$apps/stand-open.desktop"
             info "$STAND_DIR contains \"=\", which an applications menu entry cannot run from, so stand was not added to the menu"
             return
             ;;
