@@ -102,8 +102,9 @@ desktop_exec_arg() {
 
 # Write the desktop entry $1 from stdin, unless a file the installer did not
 # write is already there. Entries the installer writes carry X-Stand-Installer.
+# The installer never writes links, so a link there, even a broken one, is kept.
 write_desktop_entry() {
-    if [ -e "$1" ] && ! grep -q '^X-Stand-Installer=true$' "$1"; then
+    if [ -L "$1" ] || { [ -e "$1" ] && ! grep -q '^X-Stand-Installer=true$' "$1"; }; then
         info "$1 was not written by the installer, so it is left as it is"
         cat >/dev/null
         return
@@ -117,8 +118,16 @@ write_desktop_entry() {
 # paths, since ~/.local/bin is often not on PATH for the desktop session.
 install_linux_desktop_entries() {
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-    mkdir -p "$apps"
     exe="$STAND_DIR/kitty/launcher/stand"
+    # The Desktop Entry spec does not allow "=" in the program path of Exec,
+    # even quoted
+    case "$exe" in
+        *=*)
+            info "$STAND_DIR contains \"=\", which an applications menu entry cannot run from, so stand was not added to the menu"
+            return
+            ;;
+    esac
+    mkdir -p "$apps"
     exec_exe="$(desktop_exec_arg "$exe")"
     try_exe="$(desktop_string "$exe")"
     icon="$(desktop_string "$STAND_DIR/logo/stand.png")"
