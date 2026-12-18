@@ -119,9 +119,11 @@ curl -fsSL https://raw.githubusercontent.com/KodeLoad/stand/master/install.sh | 
 ```
 
 This clones the source into `~/.local/share/stand`, builds it and links `stand`
-into `~/.local/bin`. Run the same command again to update. On macOS, put
-`STAND_MACOS_APP=1` before `sh` to also add `stand.app` to `~/Applications`.
-See the top of [install.sh](install.sh) for the other options.
+into `~/.local/bin`. It also adds stand as an app: `stand.app` in
+`~/Applications` on macOS, so it shows up in Finder, Launchpad, Spotlight and
+the Dock, and an entry in the applications menu on Linux. Run the same command
+again to update. Put `STAND_APP=0` before `sh` to install only the `stand`
+command. See the top of [install.sh](install.sh) for the other options.
 
 ### Already have kitty?
 
