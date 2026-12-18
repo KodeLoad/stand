@@ -11,7 +11,8 @@
 #   STAND_BIN     where stand (and kitten) are linked (default: ~/.local/bin)
 #   STAND_REPO    git URL to clone (default: https://github.com/KodeLoad/stand.git)
 #   STAND_BRANCH  branch to build (default: master)
-#   STAND_MACOS_APP=1  on macOS, also link stand.app into ~/Applications
+#   STAND_APP=0   do not add stand to ~/Applications (macOS) or to the
+#                 applications menu (Linux)
 
 set -eu
 
@@ -58,6 +59,109 @@ on_path_outside_stand() {
 kitty_installed() {
     on_path_outside_stand kitty ||
         [ -e /Applications/kitty.app ] || [ -e "$HOME/Applications/kitty.app" ]
+}
+
+# On macOS, put a copy of the built app in ~/Applications as stand.app, so
+# Finder, Launchpad, Spotlight and the Dock all find it: they skip symlinked
+# apps. The copy still runs the code in STAND_DIR, so it only needs replacing
+# when the launcher itself is rebuilt, which every run of the installer does.
+# An existing stand.app is replaced only if it is stand's own, or a link to it
+# (as earlier versions of the installer made).
+install_macos_app() {
+    apps="$HOME/Applications"
+    app="$apps/stand.app"
+    built="$STAND_DIR/kitty/launcher/kitty.app"
+    [ -d "$built" ] || die "$built was not built"
+    if [ -e "$app" ] && [ ! -L "$app" ] &&
+        [ "$(defaults read "$app/Contents/Info" CFBundleIdentifier 2>/dev/null)" != "net.kodeload.stand" ]; then
+        die "$app already exists and is not stand. Remove it and re-run, or set STAND_APP=0."
+    fi
+    mkdir -p "$apps"
+    tmp="$apps/.stand.app.installing"
+    rm -rf "$tmp"
+    ditto "$built" "$tmp"
+    rm -rf "$app"
+    mv "$tmp" "$app"
+    # Tell Launch Services about the new copy straight away
+    lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+    [ -x "$lsregister" ] && "$lsregister" -f "$app" >/dev/null 2>&1 || true
+    info "Added stand.app to $apps"
+}
+
+# A desktop entry string value, with backslashes escaped
+desktop_string() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g'
+}
+
+# A desktop entry Exec argument: quoted, with the quoting escapes and then the
+# string escapes applied, as the Desktop Entry spec requires
+desktop_exec_arg() {
+    q="$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/`/\\`/g' -e 's/\$/\\$/g' -e 's/%/%%/g')"
+    desktop_string "\"$q\""
+}
+
+# Write the desktop entry $1 from stdin, unless a file the installer did not
+# write is already there. Entries the installer writes carry X-Stand-Installer.
+write_desktop_entry() {
+    if [ -e "$1" ] && ! grep -q '^X-Stand-Installer=true$' "$1"; then
+        info "$1 was not written by the installer, so it is left as it is"
+        cat >/dev/null
+        return
+    fi
+    cat >"$1.installing"
+    mv "$1.installing" "$1"
+}
+
+# On Linux, add stand to the applications menu, with the same entries as
+# stand's Linux package (setup.py, create_linux_bundle_gunk) but with full
+# paths, since ~/.local/bin is often not on PATH for the desktop session.
+install_linux_desktop_entries() {
+    apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    mkdir -p "$apps"
+    exe="$STAND_DIR/kitty/launcher/stand"
+    exec_exe="$(desktop_exec_arg "$exe")"
+    try_exe="$(desktop_string "$exe")"
+    icon="$(desktop_string "$STAND_DIR/logo/stand.png")"
+    write_desktop_entry "$apps/stand.desktop" <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=stand
+GenericName=Terminal emulator
+Comment=Summon Terminal Agents, Never Disconnect
+TryExec=$try_exe
+StartupNotify=true
+StartupWMClass=stand
+Exec=$exec_exe
+Icon=$icon
+Categories=System;TerminalEmulator;
+X-TerminalArgExec=--
+X-TerminalArgTitle=--title
+X-TerminalArgAppId=--class
+X-TerminalArgDir=--working-directory
+X-TerminalArgHold=--hold
+X-Stand-Installer=true
+EOF
+    write_desktop_entry "$apps/stand-open.desktop" <<EOF
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=stand URL Launcher
+GenericName=Terminal emulator
+Comment=Open URLs with stand
+StartupNotify=true
+TryExec=$try_exe
+Exec=$exec_exe +open %U
+Icon=$icon
+Categories=System;TerminalEmulator;
+NoDisplay=true
+MimeType=image/*;application/x-sh;application/x-shellscript;inode/directory;text/*;x-scheme-handler/kitty;x-scheme-handler/ssh;
+X-Stand-Installer=true
+EOF
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$apps" >/dev/null 2>&1 || true
+    fi
+    info "Added stand to the applications menu ($apps)"
 }
 
 main() {
@@ -113,13 +217,11 @@ main() {
         info "kitty or another kitten is installed, so kitten is left as it is (use: stand +kitten)"
     fi
 
-    if [ "$(uname)" = "Darwin" ] && [ "${STAND_MACOS_APP:-0}" = "1" ]; then
-        mkdir -p "$HOME/Applications"
-        if [ -e "$HOME/Applications/stand.app" ] && [ ! -L "$HOME/Applications/stand.app" ]; then
-            die "$HOME/Applications/stand.app already exists and is not a link to stand. Remove it and re-run."
-        fi
-        ln -sfn "$STAND_DIR/kitty/launcher/kitty.app" "$HOME/Applications/stand.app"
-        info "Linked $HOME/Applications/stand.app"
+    if [ "${STAND_APP:-1}" != "0" ]; then
+        case "$(uname)" in
+            Darwin) install_macos_app ;;
+            Linux) install_linux_desktop_entries ;;
+        esac
     fi
 
     info "Installed $("$STAND_BIN/stand" --version)"
