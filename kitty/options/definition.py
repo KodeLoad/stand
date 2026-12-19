@@ -2640,11 +2640,9 @@ that this setting does not apply to the :opt:`background_image`, if any. The
 background image can itself have transparency via its alpha channel if desired,
 and that will be respected.
 
-If you want to dynamically change transparency of windows, set
-:opt:`dynamic_background_opacity` to :code:`yes` (this is off by default as it
-has a performance cost). Changing this option when reloading the config will
-only work if :opt:`dynamic_background_opacity` was enabled in the original
-config.
+The transparency of windows can be changed dynamically, including by reloading
+the config, as long as :opt:`dynamic_background_opacity` was enabled when stand
+was started. It is enabled by default.
 """,
 )
 
@@ -2689,14 +2687,16 @@ Note that you must also set :opt:`background_opacity` to something less than 1 f
 
 opt(
     'dynamic_background_opacity',
-    'no',
+    'yes',
     option_type='to_bool',
     ctype='bool',
     long_text="""
 Allow changing of the :opt:`background_opacity` dynamically, using either
 keyboard shortcuts (:sc:`increase_background_opacity` and
-:sc:`decrease_background_opacity`) or the remote control facility. Changing
-this option by reloading the config is not supported.
+:sc:`decrease_background_opacity`), the remote control facility or by reloading
+the config. This has a performance cost, set it to :code:`no` to avoid that if
+you use fully opaque windows. Changing this option by reloading the config is
+not supported.
 """,
 )
 

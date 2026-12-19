@@ -33,7 +33,7 @@ class SetBackgroundOpacity(RemoteCommand):
 
     short_desc = 'Set the background opacity'
     desc = (
-        'Set the background opacity for the specified windows. This will only work if you have turned on'
+        'Set the background opacity for the specified windows. This will not work if you have turned off'
         ' :opt:`dynamic_background_opacity` in :file:`kitty.conf`. The background opacity affects all kitty windows in a'
         ' single OS window. For example::\n\n'
         '    kitten @ set-background-opacity 0.5'

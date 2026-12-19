@@ -595,7 +595,7 @@ class Options:
     drag_threshold: int = 5
     draw_minimal_borders: bool = True
     draw_window_borders_for_single_window: bool = False
-    dynamic_background_opacity: bool = False
+    dynamic_background_opacity: bool = True
     editor: str = '.'
     enable_audio_bell: bool = True
     enabled_layouts: list[str] = ['fat', 'grid', 'horizontal', 'splits', 'stack', 'tall', 'vertical']
