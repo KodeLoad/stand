@@ -2786,6 +2786,12 @@ draw_bg_image(OSWindow *os_window, Tab *tab) {
             bottom += hfrac;
         } break;
     }
+    // To fade the image with the window, composite it onto an opaque background
+    // and then fade the result. This way parts of the image that are the same
+    // color as the background are indistinguishable from the area around it.
+    const bool fade_image = OPT(background_image_follows_opacity);
+    // Centered images do not cover the full window
+    if (fade_image && (layout == CENTER_CLAMPED || layout == CENTER_SCALED)) blank_canvas(s.opacity, s.bgcolor, false);
     bind_program(BGIMAGE_PROGRAM);
     // altough we dont use this VO we need to ensure *some* VAO is bound at this point.
     bind_vertex_array(tab->border_rects.vao_idx);
@@ -2793,7 +2799,8 @@ draw_bg_image(OSWindow *os_window, Tab *tab) {
     glUniform1f(program_uniform_location(BGIMAGE_PROGRAM, "tiled"), tiled);
     glUniform4f(program_uniform_location(BGIMAGE_PROGRAM, "positions"), left, top, right, bottom);
     glUniform1i(program_uniform_location(BGIMAGE_PROGRAM, "image"), GRAPHICS_UNIT);
-    color_vec4(program_uniform_location(BGIMAGE_PROGRAM, "background"), s.bgcolor, s.opacity);
+    color_vec4(program_uniform_location(BGIMAGE_PROGRAM, "background"), s.bgcolor, fade_image ? 1.f : s.opacity);
+    glUniform1f(program_uniform_location(BGIMAGE_PROGRAM, "image_opacity"), fade_image ? s.opacity : 1.f);
     glActiveTexture(GL_TEXTURE0 + GRAPHICS_UNIT);
     glBindTexture(GL_TEXTURE_2D, bg->texture_id);
     draw_quad(false, 0);

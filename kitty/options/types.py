@@ -61,6 +61,7 @@ option_names = (
     'background',
     'background_blur',
     'background_image',
+    'background_image_follows_opacity',
     'background_image_layout',
     'background_image_linear',
     'background_opacity',
@@ -552,6 +553,7 @@ class Options:
     background: Color = Color(0, 0, 0)
     background_blur: int = 0
     background_image: tuple[str, ...] = ()
+    background_image_follows_opacity: bool = True
     background_image_layout: choices_for_background_image_layout = 'tiled'
     background_image_linear: bool = False
     background_opacity: float = 1.0

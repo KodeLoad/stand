@@ -64,11 +64,12 @@ uniform Sampler2D image;
 // Main Fragment Shader Entry Point
 [shader("fragment")]
 float4
-fragment_main(float2 texcoord: TEXCOORD, uniform float4 background)
+fragment_main(float2 texcoord: TEXCOORD, uniform float4 background, uniform float image_opacity)
     : SV_Target {
     // Sample the texture using Slang's intrinsic texture object syntax
     float4 color = image.Sample(texcoord);
     // Compute final color with alpha blending
     float4 premult_color = alpha_blend(color, background);
-    return premult_color;
+    // The color is pre-multiplied so scaling all components fades it
+    return premult_color * image_opacity;
 }

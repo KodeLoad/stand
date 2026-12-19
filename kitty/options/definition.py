@@ -2636,9 +2636,10 @@ Be aware that using a value less than 1.0 is a (possibly
 significant) performance hit. When using a low value for this setting, it is
 desirable that you set the :opt:`background` color to a color the matches the
 general color of the desktop background, for best text rendering. Note also,
-that this setting does not apply to the :opt:`background_image`, if any. The
-background image can itself have transparency via its alpha channel if desired,
-and that will be respected.
+that this setting fades the :opt:`background_image`, if any, as well, unless
+:opt:`background_image_follows_opacity` is turned off. The background image can
+itself have transparency via its alpha channel if desired, and that will be
+respected.
 
 The transparency of windows can be changed dynamically, including by reloading
 the config, as long as :opt:`dynamic_background_opacity` was enabled when stand
@@ -2736,6 +2737,21 @@ opt(
     ctype='bool',
     long_text='When background image is scaled, whether linear interpolation should be used.'
     ' Note that when using :ref:`auto_color_scheme` this option is overridden by the color scheme file and must be set inside it to take effect.',
+)
+
+opt(
+    'background_image_follows_opacity',
+    'yes',
+    option_type='to_bool',
+    ctype='bool',
+    long_text="""
+Fade the background image together with the background color when
+:opt:`background_opacity` is less than one. This way an image whose own
+background is the same color as the terminal :opt:`background` blends into it,
+instead of being surrounded by a visible solid rectangle. Set to :code:`no` to
+keep the image at full strength regardless of :opt:`background_opacity`, in
+which case only the transparency in the image itself is used.
+""",
 )
 
 opt(
