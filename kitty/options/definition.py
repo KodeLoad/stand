@@ -2636,15 +2636,14 @@ Be aware that using a value less than 1.0 is a (possibly
 significant) performance hit. When using a low value for this setting, it is
 desirable that you set the :opt:`background` color to a color the matches the
 general color of the desktop background, for best text rendering. Note also,
-that this setting does not apply to the :opt:`background_image`, if any. The
-background image can itself have transparency via its alpha channel if desired,
-and that will be respected.
+that this setting fades the :opt:`background_image`, if any, as well, unless
+:opt:`background_image_follows_opacity` is turned off. The background image can
+itself have transparency via its alpha channel if desired, and that will be
+respected.
 
-If you want to dynamically change transparency of windows, set
-:opt:`dynamic_background_opacity` to :code:`yes` (this is off by default as it
-has a performance cost). Changing this option when reloading the config will
-only work if :opt:`dynamic_background_opacity` was enabled in the original
-config.
+The transparency of windows can be changed dynamically, including by reloading
+the config, as long as :opt:`dynamic_background_opacity` was enabled when stand
+was started. It is enabled by default.
 """,
 )
 
@@ -2689,14 +2688,16 @@ Note that you must also set :opt:`background_opacity` to something less than 1 f
 
 opt(
     'dynamic_background_opacity',
-    'no',
+    'yes',
     option_type='to_bool',
     ctype='bool',
     long_text="""
 Allow changing of the :opt:`background_opacity` dynamically, using either
 keyboard shortcuts (:sc:`increase_background_opacity` and
-:sc:`decrease_background_opacity`) or the remote control facility. Changing
-this option by reloading the config is not supported.
+:sc:`decrease_background_opacity`), the remote control facility or by reloading
+the config. This has a performance cost, set it to :code:`no` to avoid that if
+you use fully opaque windows. Changing this option by reloading the config is
+not supported.
 """,
 )
 
@@ -2736,6 +2737,21 @@ opt(
     ctype='bool',
     long_text='When background image is scaled, whether linear interpolation should be used.'
     ' Note that when using :ref:`auto_color_scheme` this option is overridden by the color scheme file and must be set inside it to take effect.',
+)
+
+opt(
+    'background_image_follows_opacity',
+    'yes',
+    option_type='to_bool',
+    ctype='bool',
+    long_text="""
+Fade the background image together with the background color when
+:opt:`background_opacity` is less than one. This way an image whose own
+background is the same color as the terminal :opt:`background` blends into it,
+instead of being surrounded by a visible solid rectangle. Set to :code:`no` to
+keep the image at full strength regardless of :opt:`background_opacity`, in
+which case only the transparency in the image itself is used.
+""",
 )
 
 opt(
@@ -3241,7 +3257,7 @@ session state. See :ref:`restore_after_logout` for details.
 
 opt(
     'restore_last_session',
-    'no',
+    'yes',
     option_type='to_bool',
     long_text="""
 Remember the state of kitty (OS windows, tabs, splits, layouts, working
@@ -3252,7 +3268,8 @@ background periodically (see :opt:`restore_last_session_interval`) so that it
 can be recovered even if kitty or the computer crashes. The saved session is
 not used when kitty is started with a command to run, with :option:`kitty
 --session`, or when :opt:`startup_session` is set. Terminal output
-(scrollback) is not restored. See :ref:`restore_last_session` for details.
+(scrollback) is not restored. Set to :code:`no` to always start fresh, without
+being asked on quit. See :ref:`restore_last_session` for details.
 Changing this option by reloading the config is not supported.
 """,
 )

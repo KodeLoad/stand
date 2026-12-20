@@ -9,8 +9,8 @@ conversations, across restarts and crashes. It is a fork of
 [kitty](https://github.com/kovidgoyal/kitty), the fast, feature-rich,
 GPU-based terminal, and installs next to kitty without replacing it.
 
-- **Picks up where you left off:** with `restore_last_session yes`, windows,
-  tabs, splits and working directories come back when stand starts again.
+- **Picks up where you left off:** windows, tabs, splits and working
+  directories come back when stand starts again.
 - **Resumes Claude Code:** conversations reopen in the same tabs and splits.
 - **Its own app:** run it as `stand`, with its own icon and macOS app, and by
   default its own settings folder. Your kitty setup stays as it is.
@@ -36,10 +36,11 @@ on Kovid Goyal's work on kitty: if you find it useful, consider
 
 ### Restore the last session on startup
 
-Add this to `kitty.conf`:
+This is on by default. To always start fresh instead, add this to
+`kitty.conf`:
 
 ```
-restore_last_session yes
+restore_last_session no
 ```
 
 - Quitting stand, or closing its last OS window, asks whether to save the

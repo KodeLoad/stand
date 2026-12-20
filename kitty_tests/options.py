@@ -38,6 +38,18 @@ class TestConfParsing(BaseTest):
     def test_cli_parsing(self):
         cli_parsing(self)
 
+    def test_dynamic_background_opacity_default(self):
+        from kitty.config import load_config
+
+        self.assertTrue(load_config(overrides=()).dynamic_background_opacity)
+        self.assertFalse(load_config(overrides=('dynamic_background_opacity no',)).dynamic_background_opacity)
+
+    def test_background_image_follows_opacity_default(self):
+        from kitty.config import load_config
+
+        self.assertTrue(load_config(overrides=()).background_image_follows_opacity)
+        self.assertFalse(load_config(overrides=('background_image_follows_opacity no',)).background_image_follows_opacity)
+
     def test_app_icon_option(self):
         from kitty.config import load_config
 

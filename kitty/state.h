@@ -118,6 +118,7 @@ typedef struct Options {
     ImageAnchorPosition window_logo_position;
     bool background_image_linear;
     float background_tint, background_tint_gaps, window_logo_alpha;
+    bool background_image_follows_opacity;
     struct {
         float width, height;
     } window_logo_scale;

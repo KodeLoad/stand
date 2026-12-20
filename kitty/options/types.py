@@ -61,6 +61,7 @@ option_names = (
     'background',
     'background_blur',
     'background_image',
+    'background_image_follows_opacity',
     'background_image_layout',
     'background_image_linear',
     'background_opacity',
@@ -552,6 +553,7 @@ class Options:
     background: Color = Color(0, 0, 0)
     background_blur: int = 0
     background_image: tuple[str, ...] = ()
+    background_image_follows_opacity: bool = True
     background_image_layout: choices_for_background_image_layout = 'tiled'
     background_image_linear: bool = False
     background_opacity: float = 1.0
@@ -595,7 +597,7 @@ class Options:
     drag_threshold: int = 5
     draw_minimal_borders: bool = True
     draw_window_borders_for_single_window: bool = False
-    dynamic_background_opacity: bool = False
+    dynamic_background_opacity: bool = True
     editor: str = '.'
     enable_audio_bell: bool = True
     enabled_layouts: list[str] = ['fat', 'grid', 'horizontal', 'splits', 'stack', 'tall', 'vertical']
@@ -661,7 +663,7 @@ class Options:
     repaint_delay: int = 10
     resize_debounce_time: tuple[float, float] = (0.1, 0.5)
     resize_in_steps: bool = False
-    restore_last_session: bool = False
+    restore_last_session: bool = True
     restore_last_session_interval: float = 30.0
     restore_last_session_programs: frozenset[str] = frozenset({'btop', 'claude', 'emacs', 'helix', 'htop', 'hx', 'less', 'man', 'micro', 'more', 'nano', 'nvim', 'ssh', 'top', 'vi', 'vim'})
     restore_session_after_logout: bool = False

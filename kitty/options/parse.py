@@ -87,6 +87,9 @@ class Parser:
     def background_image(self, val: str, ans: dict[str, typing.Any]) -> None:
         ans['background_image'] = background_images(val)
 
+    def background_image_follows_opacity(self, val: str, ans: dict[str, typing.Any]) -> None:
+        ans['background_image_follows_opacity'] = to_bool(val)
+
     def background_image_layout(self, val: str, ans: dict[str, typing.Any]) -> None:
         val = val.lower()
         if val not in self.choices_for_background_image_layout:

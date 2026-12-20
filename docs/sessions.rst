@@ -453,10 +453,11 @@ directories, etc. into a session file. It is a convenient way to
 Automatically restoring the last session
 -------------------------------------------
 
-kitty can remember its state and reopen it the next time it starts, by
-setting :opt:`restore_last_session` in :file:`kitty.conf`::
+kitty remembers its state and reopens it the next time it starts. This is
+enabled by default. To always start fresh instead, turn off
+:opt:`restore_last_session` in :file:`kitty.conf`::
 
-    restore_last_session yes
+    restore_last_session no
 
 When you quit kitty, or close its last OS window, it asks whether to
 :guilabel:`Save` the session, :guilabel:`Don't save` it or :guilabel:`Cancel`
