@@ -3257,7 +3257,7 @@ session state. See :ref:`restore_after_logout` for details.
 
 opt(
     'restore_last_session',
-    'no',
+    'yes',
     option_type='to_bool',
     long_text="""
 Remember the state of kitty (OS windows, tabs, splits, layouts, working
@@ -3268,7 +3268,8 @@ background periodically (see :opt:`restore_last_session_interval`) so that it
 can be recovered even if kitty or the computer crashes. The saved session is
 not used when kitty is started with a command to run, with :option:`kitty
 --session`, or when :opt:`startup_session` is set. Terminal output
-(scrollback) is not restored. See :ref:`restore_last_session` for details.
+(scrollback) is not restored. Set to :code:`no` to always start fresh, without
+being asked on quit. See :ref:`restore_last_session` for details.
 Changing this option by reloading the config is not supported.
 """,
 )

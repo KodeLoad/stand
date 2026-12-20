@@ -663,7 +663,7 @@ class Options:
     repaint_delay: int = 10
     resize_debounce_time: tuple[float, float] = (0.1, 0.5)
     resize_in_steps: bool = False
-    restore_last_session: bool = False
+    restore_last_session: bool = True
     restore_last_session_interval: float = 30.0
     restore_last_session_programs: frozenset[str] = frozenset({'btop', 'claude', 'emacs', 'helix', 'htop', 'hx', 'less', 'man', 'micro', 'more', 'nano', 'nvim', 'ssh', 'top', 'vi', 'vim'})
     restore_session_after_logout: bool = False

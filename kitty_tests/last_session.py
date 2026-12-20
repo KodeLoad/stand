@@ -77,6 +77,12 @@ class TestLastSession(BaseTest):
         from kitty.session import foreground_process_allowed
         self.assertFalse(foreground_process_allowed(so, 'vim'))
 
+    def test_restore_last_session_default(self):
+        from kitty.config import load_config
+
+        self.assertTrue(load_config(overrides=()).restore_last_session)
+        self.assertFalse(load_config(overrides=('restore_last_session no',)).restore_last_session)
+
     def test_should_restore(self):
         from kitty.options.types import defaults
         from kitty.session import should_restore_last_session
@@ -88,7 +94,7 @@ class TestLastSession(BaseTest):
         plain = SimpleNamespace(session='', args=[])
         q = should_restore_last_session
         self.assertTrue(q(on, plain, path))
-        self.assertFalse(q(defaults, plain, path))
+        self.assertFalse(q(defaults._replace(restore_last_session=False), plain, path))
         self.assertFalse(q(on, plain, path + '-missing'))
         self.assertFalse(q(on, plain, path, is_panel=True))
         self.assertFalse(q(on, SimpleNamespace(session='work.kitty-session', args=[]), path))
@@ -106,7 +112,7 @@ class TestLastSession(BaseTest):
         on = defaults._replace(restore_last_session=True)
         plain = SimpleNamespace(session='', args=[])
         self.assertTrue(q(on, plain))  # even when no saved file exists yet
-        self.assertFalse(q(defaults, plain))
+        self.assertFalse(q(defaults._replace(restore_last_session=False), plain))
         self.assertFalse(q(on, plain, is_panel=True))
         self.assertFalse(q(on, SimpleNamespace(session='', args=['/bin/zsh', '-l'])))
         self.assertFalse(q(on, SimpleNamespace(session='work.kitty-session', args=[])))
