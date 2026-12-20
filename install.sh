@@ -80,6 +80,12 @@ install_macos_app() {
     tmp="$apps/.stand.app.installing"
     rm -rf "$tmp"
     ditto "$built" "$tmp"
+    # macOS refuses to open an unsigned app whose Info.plist has LSEnvironment
+    # (error -54), which is the case on Intel, where the linker does not sign
+    # what it builds. An ad-hoc signature is enough. Nested code goes first.
+    for code in "$tmp/Contents/MacOS/kitten" "$tmp/Contents/kitty-quick-access.app" "$tmp"; do
+        codesign --force --sign - "$code" 2>/dev/null || die "Could not sign $code"
+    done
     rm -rf "$app"
     mv "$tmp" "$app"
     # Tell Launch Services about the new copy straight away
